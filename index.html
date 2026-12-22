@@ -719,8 +719,9 @@ footer {
   font-size:.62rem; letter-spacing:.06em;
   text-transform:uppercase; color:var(--dim);
 }
-.form-success {
-  display:none; padding:1.1rem 1.3rem;
+.form-status:empty { margin-top:-.85rem; }
+.form-status:not(:empty) {
+  padding:1.1rem 1.3rem;
   border:1px solid var(--accent-glow); background:var(--accent-dim);
   border-radius:3px; color:var(--accent);
   font-family:'JetBrains Mono',monospace;
@@ -1160,7 +1161,6 @@ footer {
         <div class="hero-ctas">
           <a href="#contact" class="btn-p">Work with me</a>
           <a href="#projects" class="btn-s">See my work</a>
-          <a href="Israel_Gachara_CV.pdf" download class="btn-s">Download CV ↓</a>
         </div>
       </div>
     </div>
@@ -1325,6 +1325,7 @@ footer {
           <h3>Unlocked Kingdom</h3>
           <p class="proj-sub">Real Estate Website · US Client</p>
           <p>Full production website for a Florida-based cash home buyers company. Responsive layout, light/dark mode toggle, contact form, SEO-optimised. Designed, built, deployed and handed over live.</p>
+          <a class="contact-li" href="https://unlockedkingdom.com/" target="_blank" rel="noopener noreferrer">View live site ↗</a>
           <div class="proj-stack">HTML5 · CSS3 · JavaScript</div>
         </div>
         <div class="proj-h-card">
@@ -1488,18 +1489,18 @@ footer {
       </div>
       <p class="contact-loc rv">Kenya · Available remotely · +254 111 353 128</p>
 
-      <form class="contact-form rv" id="contact-form" novalidate>
+      <form class="contact-form rv" id="contact-form">
         <div class="form-row">
-          <input type="text" class="form-input" placeholder="Your name" name="name" required>
-          <input type="email" class="form-input" placeholder="Your email" name="email" required>
+          <input type="text" class="form-input" placeholder="Your name" aria-label="Your name" name="name" required>
+          <input type="email" class="form-input" placeholder="Your email" aria-label="Your email" name="email" required>
         </div>
-        <input type="text" class="form-input" placeholder="Subject — what are we building?" name="subject">
-        <textarea class="form-input form-ta" placeholder="Tell me about the project, the problem, or just say hi." name="message" required></textarea>
+        <input type="text" class="form-input" placeholder="Subject — what are we building?" aria-label="Subject (optional)" name="subject">
+        <textarea class="form-input form-ta" placeholder="Tell me about the project, the problem, or just say hi." aria-label="Your message" name="message" required></textarea>
         <div class="form-btn-row">
-          <button type="submit" class="form-submit">Send it →</button>
-          <span class="form-note">Replies within 24 hours</span>
+          <button type="submit" class="form-submit">Open email draft →</button>
+          <span class="form-note">Opens your email app. Send the message from there.</span>
         </div>
-        <div class="form-success" id="form-success">Message received. Israel will be in touch.</div>
+        <div class="form-status" id="form-status" role="status"></div>
       </form>
     </div>
   </section>
@@ -1811,22 +1812,18 @@ window.addEventListener('scroll', () => {
 /* ── CONTACT FORM ── */
 document.getElementById('contact-form').addEventListener('submit', function(e) {
   e.preventDefault();
-  const btn = this.querySelector('.form-submit');
-  btn.textContent = 'Sending…';
-  btn.disabled = true;
-  /* Compose mailto link as fallback (opens email client) */
-  const name    = this.name.value;
-  const email   = this.email.value;
-  const subject = this.subject ? this.subject.value : '';
-  const msg     = this.message.value;
-  const body    = encodeURIComponent('From: ' + name + ' <' + email + '>\n\n' + msg);
-  window.location.href = 'mailto:IsraelGachara1@gmail.com?subject=' + encodeURIComponent(subject || 'Portfolio enquiry') + '&body=' + body;
-  setTimeout(() => {
-    document.getElementById('form-success').style.display = 'block';
-    btn.textContent = 'Send it →';
-    btn.disabled = false;
-    this.reset();
-  }, 800);
+  const name = this.elements.namedItem('name').value.trim();
+  const email = this.elements.namedItem('email').value.trim();
+  const subject = this.elements.namedItem('subject').value.trim() || 'Portfolio enquiry';
+  const message = this.elements.namedItem('message').value.trim();
+  const status = document.getElementById('form-status');
+  if (!name || !message) {
+    status.textContent = 'Enter your name and a message to open an email draft.';
+    return;
+  }
+  const body = encodeURIComponent('From: ' + name + ' <' + email + '>\n\n' + message);
+  status.textContent = 'Nothing has been sent yet. If your email app did not open, use the email address above. Your draft is still here.';
+  window.location.href = 'mailto:IsraelGachara1@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + body;
 });
 
 /* ── SNAKE GAME (Konami code easter egg) ── */
