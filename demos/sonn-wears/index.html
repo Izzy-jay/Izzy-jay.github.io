@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Interactive Sonn Wears employer demonstration. Synthetic stock, prices and orders. No payments or customer data.">
+<title>Sonn Wears | Interactive Demo</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="photos.js"></script>
+<script defer src="model.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<a href="#app" class="skip">Skip to content</a>
+<div class="demo-banner"><span><b>INTERACTIVE PORTFOLIO DEMO</b> · Fictional stock, prices &amp; orders. No payments or customer data.</span><button id="reset" type="button" class="quiet">Reset demo</button></div>
+<header class="top">
+<a class="wordmark" href="#shop" data-act="shop" aria-label="Sonn Wears shop"><span>S</span>ONN WEARS</a>
+<nav aria-label="Demo areas"><button data-act="shop" id="shopMode" aria-pressed="true">Shop demo</button><button data-act="owner" id="ownerMode" aria-pressed="false">Owner demo</button><button data-act="bag" aria-label="Shopping bag" id="bagButton">Bag <span id="bagCount">0</span></button></nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer><span class="wordmark"><span>S</span>ONN WEARS</span><p>Independent portfolio prototype. Reference photographs depict real shoes; stock and commercial claims here are fictional. Not affiliated with photographed brands. <a href="PHOTO-SOURCES.md">Photo source information</a>.</p><a href="../" class="quiet">Back to portfolio</a></footer>
+<dialog id="modal" aria-label="Demo details"><div id="modalBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p>Enable JavaScript to use this interactive synthetic demonstration.</p></noscript>
+</body>
+</html>

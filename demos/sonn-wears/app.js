@@ -1,0 +1,121 @@
+(() => {
+"use strict";
+const D=globalThis.SonnDemo,photos=globalThis.SONN_DEMO_PHOTOS,KEY="sonn-employer-demo-v1";
+const $=s=>document.querySelector(s),modal=$("#modal"),body=$("#modalBody"),app=$("#app");
+let state,mode="shop",tab="Overview",filters={},libraryQuery="",ownerQuery="",ownerStatus="",selected=null,selectedColor="",selectedSize="",toastTimer,restoreFocus;
+const defaultFilters=()=>({q:"",audience:"",category:"",brand:"",color:"",size:"",availability:"",sort:"new",mode:""});
+filters=defaultFilters();
+try{const raw=JSON.parse(sessionStorage.getItem(KEY)||"null");state=D.valid(raw)?raw:D.seeded(photos)}catch(e){state=D.seeded(photos)}
+function keep(){try{sessionStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>Number.isFinite(n)?new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(n):"Not priced";
+const unique=a=>[...new Set(a)].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+const option=(v,name,cur)=>'<option value="'+esc(v)+'" '+(String(v)===String(cur)?"selected":"")+'>'+esc(name)+'</option>';
+function choose(name,label,values,cur,empty=true){return '<label>'+esc(label)+'<select name="'+esc(name)+'">'+(empty?option("","All "+label.toLowerCase(),cur):"")+values.map(v=>Array.isArray(v)?option(v[0],v[1],cur):option(v,v,cur)).join("")+'</select></label>'}
+function input(name,label,value="",type="text",extra=""){return '<label>'+esc(label)+'<input type="'+type+'" name="'+esc(name)+'" value="'+esc(value)+'" '+extra+'></label>'}
+function btn(act,label,id="",kind="secondary",attrs=""){return '<button type="button" class="'+kind+'" data-act="'+esc(act)+'" data-id="'+esc(id)+'" '+attrs+'>'+esc(label)+'</button>'}
+const reference=id=>D.photo(photos,id);
+function img(p,cls="shoe-img"){const r=reference(p.imageRef||p.ref);if(p.imageRef&&r)return '<img class="'+cls+'" src="'+esc(r.image)+'" alt="'+esc(r.name)+' — reference photo" loading="lazy">';return '<div class="photo-empty" aria-label="No product photograph">S<span>Photo not assigned</span></div>'}
+function imgRef(r){return '<img class="shoe-img" src="'+esc(r.image)+'" alt="'+esc(r.name)+' reference photo" loading="lazy">'}
+function note(p){return unique(p.variants.map(v=>v.color.toLowerCase())).length>1?'<p class="note">Photos may show another colour.</p>':""}
+function badge(status){return '<span class="badge '+esc(status.toLowerCase())+'">'+esc(status)+'</span>'}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("shown");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("shown"),3500)}
+function commit(fn,msg){const r=D.run(state,fn);state=r.state;keep();render();if(msg)toast(msg);return r.result;}
+function open(title,html){if(!modal.open)restoreFocus=document.activeElement;body.innerHTML='<div class="modal-top"><h2>'+esc(title)+'</h2><button type="button" class="close" data-act="close" aria-label="Close dialog">×</button></div>'+html;if(!modal.open)modal.showModal();}
+function close(){if(modal.open)modal.close();selected=null;const focus=restoreFocus?.isConnected?restoreFocus:$("#bagButton");focus?.focus();}
+modal.addEventListener("cancel",event=>{event.preventDefault();close()});
+modal.addEventListener("click",e=>{if(e.target===modal)close()});
+function modeUI(){const owner=mode==="owner";$("#shopMode").setAttribute("aria-pressed",String(!owner));$("#ownerMode").setAttribute("aria-pressed",String(owner));$("#bagCount").textContent=String(state.bag.reduce((n,r)=>n+r.qty,0));}
+function relevant(p){return p.variants.filter(v=>(!filters.color||D.colourEq(v.color,filters.color))&&(!filters.size||v.size===filters.size))}
+function card(p){const vs=relevant(p),inStock=vs.some(v=>v.qty>0),shown=unique(vs.filter(v=>v.qty>0).map(v=>v.size));return '<article class="card"><button class="photo-frame" data-act="detail" data-id="'+esc(p.id)+'" aria-label="View '+esc(p.name)+'">'+img(p)+(p.sale?'<span class="photo-tag">DEMO SALE</span>':!inStock?'<span class="photo-tag">DEMO SOLD OUT</span>':"")+'<span class="view-prompt">Quick view →</span></button><div class="card-body"><small>'+esc(p.brand)+' · '+esc(p.category)+'</small><h3>'+esc(p.name)+'</h3><p class="price">'+(p.sale?'<del>'+money(p.price)+'</del> ':"")+money(D.price(p))+'</p><p class="muted">'+esc(filters.color||unique(vs.map(v=>v.color)).join(" · "))+'</p><p class="fit">'+(inStock?'Demo sizes EU '+esc(shown.join(" · ")):'Demo stock unavailable')+'</p>'+note(p)+btn("detail","View shoe",p.id,"secondary")+'</div></article>'}
+function shop(){
+ const f=filters,p=state.products.filter(x=>x.status==="published"),vs=p.flatMap(x=>x.variants);
+ app.innerHTML='<section class="hero"><div><span class="eyebrow">FIND YOUR NEXT STEP</span><h1>Great shoes.<br>Confident steps.</h1><p>Explore a working footwear shop and try the stock, bag and checkout experience. Everything here is simulated.</p>'+btn("browse","Shop the demo","","primary")+'</div><div class="hero-photo">'+img({imageRef:"adidas-nmd-r1"})+'<span>Real reference photography · sample catalogue</span></div></section><section class="collection" id="catalog"><div class="section-top"><div><span class="eyebrow">THE COLLECTION</span><h2>Discover footwear</h2></div><p>All displayed stock and prices are fictional.</p></div><div class="chips" aria-label="Shop by collection">'+[["","All shoes"],["new","New arrivals"],["sale","Demo sale"]].map(([v,label])=>btn("collection",label,v,f.mode===v?"primary":"secondary",'aria-pressed="'+(f.mode===v)+'"')).join("")+'</div><div class="filters">'+input("q","Search shoes",f.q,"search",'placeholder="Brand, name, style" maxlength="80"')+choose("audience","Audience",unique(p.map(x=>x.audience)),f.audience)+choose("category","Category",unique(p.map(x=>x.category)),f.category)+choose("brand","Brand",unique(p.map(x=>x.brand)),f.brand)+choose("color","Colour",unique(vs.map(x=>x.color)),f.color)+choose("size","EU size",unique(vs.map(x=>x.size)),f.size)+choose("availability","Availability",[["","Automatic"],["any","Any availability"],["in","In stock"],["out","Sold out"]],f.availability,false)+choose("sort","Sort",[["new","Newest"],["low","Price: low to high"],["high","Price: high to low"]],f.sort,false)+btn("clear-filters","Clear filters")+'</div><p id="results" role="status" class="muted"></p><div id="catalogGrid" class="grid"></div></section>';
+ shopGrid();
+}
+function shopGrid(){const list=D.list(state,filters);$("#results").textContent=list.length+" matching demo shoe"+(list.length===1?"":"s");$("#catalogGrid").innerHTML=list.length?list.map(card).join(""):'<div class="empty">No shoes match these filters. Try changing the colour, size or availability.</div>'}
+function detail(pid,color="",size=""){
+ const p=D.get(state,pid);if(!p||p.status!=="published"){toast("Demo product unavailable.");return}
+ selected=pid;const av=p.variants.find(v=>(!color||D.colourEq(v.color,color))&&(!size||v.size===size)&&v.qty>0)||p.variants.find(v=>(!color||D.colourEq(v.color,color))&&(!size||v.size===size))||p.variants[0];
+ selectedColor=p.variants.some(v=>D.colourEq(v.color,color))?p.variants.find(v=>D.colourEq(v.color,color)).color:av?.color||"";
+ selectedSize=size&&p.variants.some(v=>v.color===selectedColor&&v.size===size)?size:"";
+ const vs=p.variants.filter(v=>v.color===selectedColor),v=vs.find(v=>v.size===selectedSize);
+ const r=reference(p.ref),related=state.products.filter(x=>x.id!==p.id&&x.status==="published"&&x.category===p.category).slice(0,3);
+ open(p.name,'<div class="detail"><div class="detail-image">'+img(p)+note(p)+'<p class="muted">Reference photograph'+(r&&r.match!=="exact_sku"?" · exact model not confirmed":"")+'</p></div><div><span class="eyebrow">'+esc(p.brand)+' · '+esc(p.category)+'</span><p class="price big">'+money(D.price(p))+'</p><p>'+esc(p.description)+'</p>'+choose("detailColor","Colour",unique(p.variants.map(v=>v.color)),selectedColor,false)+'<h3>EU size</h3><div class="sizes">'+vs.map(v=>btn("size",v.size,v.size,selectedSize===v.size?"primary":"secondary",'aria-pressed="'+(v.size===selectedSize)+'" '+(!v.qty?'disabled title="Demo sold out"':""))).join("")+'</div><p role="status" class="fit">'+(v?v.qty+" fictional pairs available":vs.some(v=>v.qty)?"Choose an available size.":"Sold out in this colour.")+'</p>'+input("pairs","Pairs",1,"number",'min="1" max="'+Math.max(1,Math.min(4,v?.qty||1))+'"')+btn("add","Add to demo bag",v?.id||"","primary",!v?.qty?"disabled":"")+'<details><summary>Size guide</summary><p>Check the EU size on the actual box; sizes differ by maker. No size conversion or real fitting advice is assumed.</p></details></div></div>'+(related.length?'<h3>Related demo shoes</h3><div class="grid related">'+related.map(card).join("")+'</div>':""));
+}
+function showBag(){const rows=D.bag(state);open("Your demo bag", rows.length?'<div class="bag-list">'+rows.map(r=>'<article class="bag-row"><div class="mini">'+(r.p?img(r.p):"")+'</div><div><b>'+esc(r.p?.name||"Unavailable shoe")+'</b><p>'+esc(r.v?.color)+" · EU "+esc(r.v?.size)+'</p><p>'+money(r.qty*r.price)+'</p>'+(r.p?note(r.p):"")+(!r.available?'<p class="error">Demo stock unavailable</p>':"")+(r.priceChanged?'<p class="error">Price changed to '+money(r.currentPrice)+' per pair</p>'+btn("accept-price","Accept new price",r.vid):"")+'<div class="row">'+btn("bag-minus","−",r.vid,"secondary",'aria-label="Decrease quantity"')+'<span>'+r.qty+'</span>'+btn("bag-plus","+",r.vid,"secondary",'aria-label="Increase quantity"')+btn("bag-remove","Remove",r.vid,"quiet")+'</div></div></article>').join("")+'</div><h3>Demo total: '+money(rows.reduce((n,r)=>n+r.qty*r.price,0))+'</h3><p class="muted">No name, phone, address or payment information is collected. This creates a local simulated reservation only.</p>'+btn("checkout","Create demo order","","primary",rows.some(r=>!r.available||r.priceChanged)?"disabled":""): '<div class="empty">Your demo bag is empty.</div>'+btn("close","Continue browsing"))}
+function orderUI(o){let buttons=o.status==="Pending"?[["paid","Simulate payment success"],["review","Simulate unresolved payment"],["cancel","Cancel demo order"]]:o.status==="Review"?[["paid","Resolve as paid (demo)"],["cancel","Resolve as cancelled (demo)"]]:o.status==="Paid"?[["fulfil","Mark fulfilled (demo)"]]:[];return '<div class="order-summary"><div>'+badge(o.status)+'<h3>'+esc(o.id)+'</h3><p>'+money(o.total)+'</p></div><p class="muted">Synthetic order · no M-Pesa request or actual payment.</p>'+o.items.map(i=>'<p>'+esc(i.name)+' · '+esc(i.color)+' · EU '+esc(i.size)+' × '+i.qty+' · '+money(i.price*i.qty)+'</p>').join("")+'<div class="row">'+buttons.map(([action,label])=>btn("order-action",label,o.id,"secondary",'data-value="'+action+'"')).join("")+'</div></div>'}
+function showOrder(id){const o=state.orders.find(x=>x.id===id);if(o)open("Simulated checkout",orderUI(o))}
+const tabs=["Overview","Inventory","Photo library","Orders","History"];
+function owner(){const st=D.stats(state);app.innerHTML='<section class="owner-shell"><aside class="owner-menu"><span class="eyebrow">OWNER WORKSPACE</span><h2>Manage demo</h2><p>No login or real access privileges. All visitor changes stay local to this tab.</p><nav aria-label="Owner demo sections">'+tabs.map(t=>btn("tab",t,t,tab===t?"primary":"secondary",'aria-pressed="'+(tab===t)+'"')).join("")+'</nav>'+btn("shop","← Back to shop","","quiet")+'</aside><div class="owner-content"><div class="section-top"><div><span class="eyebrow">BUSINESS DEMO</span><h1>'+esc(tab)+'</h1></div>'+btn("create","+ Add demo product","","primary")+'</div><div class="owner-panel">'+ownerPanel(st)+'</div></div></section>'}
+function ownerPanel(st){if(tab==="Overview")return '<div class="stat-grid">'+[["Products",st.products],["Available pairs",st.stock],["Sold-out styles",st.soldOut],["Low-stock variants",st.low],["Demo orders",st.orders],["Simulated sales",money(st.sales)]].map(([l,n])=>'<article class="stat"><p>'+l+'</p><strong>'+n+'</strong></article>').join("")+'</div><div class="panel"><h2>Try owner workflows</h2><p>Prepare a shoe from the real reference library, add a fictional price and sizes, publish it to the shop, and adjust stock. Create a checkout reservation from the shop; return here to simulate payment and fulfilment.</p><div class="row">'+btn("tab","Open inventory","Inventory","primary")+btn("tab","Browse photo library","Photo library")+btn("tab","View demo orders","Orders")+'</div></div>';
+ if(tab==="Photo library")return '<div class="panel"><h2>Real shoe reference library</h2><p>Photos are not actual inventory. Prepare a matching draft with blank price and zero stock. Exact product model and rights must be confirmed before a real launch.</p>'+input("librarySearch","Search reference photos",libraryQuery,"search",'maxlength="80"')+'</div><div id="libraryGrid" class="grid">'+libraryCards()+'</div>';
+ if(tab==="Inventory")return '<div class="panel filter-inline">'+input("ownerSearch","Search inventory",ownerQuery,"search",'maxlength="80"')+choose("ownerStatus","Status",[["","All"],["published","Published"],["draft","Draft"],["archived","Archived"]],ownerStatus,false)+'</div><div id="inventoryGrid" class="inventory-grid">'+inventoryCards()+'</div>';
+ if(tab==="Orders")return state.orders.length?state.orders.map(o=>orderUI(o)).join(""):'<div class="empty">No simulated orders yet. Use the shop demo and complete a checkout.</div>'+btn("shop","Open shop demo","","primary");
+ return '<div class="history">'+state.history.map(h=>'<article><time>'+esc(h.at)+'</time><p>'+esc(h.message)+'</p></article>').join("")+'</div>';
+}
+function libraryCards(){return photos.filter(r=>[r.name,r.brand,r.color,r.category,r.audience].join(" ").toLowerCase().includes(libraryQuery.toLowerCase())).map(r=>'<article class="card"><div class="photo-frame static">'+imgRef(r)+'</div><div class="card-body"><small>'+esc(r.brand)+'</small><h3>'+esc(r.name)+'</h3><p class="muted">'+esc(r.color)+'</p><span class="badge">Reference only</span>'+btn("prepare",state.products.some(p=>p.ref===r.id&&p.status!=="archived")?"Edit sample product":"Prepare product",r.id,"secondary")+'</div></article>').join("")||'<div class="empty">No matching reference photos.</div>'}
+function inventoryCards(){return state.products.filter(p=>(!ownerStatus||p.status===ownerStatus)&&[p.name,p.brand,p.category,...p.variants.map(v=>v.color)].join(" ").toLowerCase().includes(ownerQuery.toLowerCase())).map(p=>'<article class="inventory-card"><div class="mini">'+img(p)+'</div><div><small>'+esc(p.brand)+'</small><h3>'+esc(p.name)+'</h3>'+badge(p.status)+'<p>'+money(p.price)+' · '+p.variants.reduce((n,v)=>n+v.qty,0)+' demo pairs</p><div class="row">'+btn("edit","Edit / price",p.id)+btn("stock","Stock",p.id)+(p.status==="archived"?btn("status","Restore draft",p.id,"secondary",'data-value="draft"'):btn("status",p.status==="draft"?"Publish":"Unpublish",p.id,"secondary",'data-value="'+(p.status==="draft"?"published":"draft")+'"')+btn("zero","Mark sold out",p.id,"quiet")+btn("status","Archive",p.id,"quiet",'data-value="archived"'))+'</div></div></article>').join("")||'<div class="empty">No product records match this view.</div>'}
+function editor(id){const p=D.get(state,id);if(!p)return;open("Edit demo product",'<p class="muted">Use sample details only. Reference identity is fixed; choose a different photo from the library to start another matching product. You can remove the reference image below.</p><div class="editor-photo">'+img(p)+'</div><form data-form="product" data-id="'+esc(p.id)+'">'+input("name","Shoe name",p.name,"text",'maxlength="90" required '+(p.ref?"readonly":""))+input("brand","Brand",p.brand,"text",'maxlength="60" required '+(p.ref?"readonly":""))+input("category","Category",p.category,"text",'maxlength="45" required')+choose("audience","Audience",["Men","Women","Kids","Unisex"],p.audience,false)+input("price","Base price (demo KES)",p.price??"","number",'min="1" max="1000000" required')+input("sale","Sale price (optional)",p.sale??"","number",'min="1" max="1000000"')+'<label>Description<textarea name="description" maxlength="400">'+esc(p.description)+'</textarea></label>'+(p.ref?'<label class="check"><input type="checkbox" name="showPhoto" '+(p.imageRef?"checked":"")+'> Show matching reference photograph</label>':"")+'<button class="primary">Save demo details</button></form><h3>Sizes and stock</h3>'+btn("stock","Edit size / colour inventory",id,"secondary")+'<p class="muted">After saving a sample price and one size/colour, publish from Inventory.</p>')}
+function stockEditor(id){const p=D.get(state,id);if(!p)return;open("Stock · "+p.name,'<p class="muted">Every size and colour has its own fictional stock count. Changes are confined to this browser tab.</p>'+p.variants.map(v=>'<form class="stock-row" data-form="stock" data-id="'+esc(p.id)+'" data-vid="'+esc(v.id)+'"><div><b>'+esc(v.color)+' · EU '+esc(v.size)+'</b> '+badge(v.qty?"Available":"Sold out")+'</div><div class="row">'+input("qty","Available pairs",v.qty,"number",'min="0" max="999" required')+input("alert","Low stock alert",v.alert,"number",'min="0" max="999" required')+'<button class="secondary">Save stock</button>'+btn("stock-plus","+1",p.id,"secondary",'data-vid="'+esc(v.id)+'"')+btn("stock-minus","−1",p.id,"secondary",'data-vid="'+esc(v.id)+'"')+btn("stock-zero","Zero",p.id,"quiet",'data-vid="'+esc(v.id)+'"')+'</div></form>').join("")+'<form class="panel" data-form="variant" data-id="'+esc(p.id)+'"><h3>Add exact size / colour</h3>'+input("color","Colour",reference(p.ref)?.color||"","text",'maxlength="55" required')+input("size","EU size","","text",'inputmode="decimal" required')+input("qty","Available pairs",0,"number",'min="0" max="999" required')+input("alert","Low stock alert",2,"number",'min="0" max="999" required')+'<button class="primary">Add variant</button></form>'+btn("edit","Back to product details",p.id))}
+function render(){modeUI();if(mode==="shop")shop();else owner()}
+app.addEventListener("input",e=>{const t=e.target;if(t.name==="q"){filters.q=t.value;shopGrid()}if(t.name==="librarySearch"){libraryQuery=t.value;$("#libraryGrid").innerHTML=libraryCards()}if(t.name==="ownerSearch"){ownerQuery=t.value;$("#inventoryGrid").innerHTML=inventoryCards()}});
+app.addEventListener("change",e=>{const t=e.target;if(mode==="shop"&&Object.hasOwn(filters,t.name)&&filters[t.name]!==t.value){filters[t.name]=t.value;shopGrid()}if(t.name==="ownerStatus"){ownerStatus=t.value;$("#inventoryGrid").innerHTML=inventoryCards()}});
+modal.addEventListener("change",e=>{if(e.target.name==="detailColor")detail(selected,e.target.value)});
+document.addEventListener("submit",e=>{const f=e.target;if(!f.matches("form[data-form]"))return;e.preventDefault();const b=Object.fromEntries(new FormData(f)),id=f.dataset.id;try{
+ if(f.dataset.form==="product"){commit(s=>D.saveProduct(s,id,{...b,showPhoto:b.showPhoto==="on"}),"Demo details saved.");editor(id)}
+ if(f.dataset.form==="stock"){commit(s=>D.stock(s,id,f.dataset.vid,b.qty,b.alert),"Demo stock updated.");stockEditor(id)}
+ if(f.dataset.form==="variant"){commit(s=>D.addVariant(s,id,b),"Size/colour added.");stockEditor(id)}
+}catch(err){toast(err.message)}});
+// A browser may emit a primary pointer sequence without its compatibility
+// click. Activate a completed stationary, connected control gesture once.
+// Native keyboard, form inputs, secondary clicks and modified links stay native.
+let touchPress=null,lastTouchActivation=null;
+const touchControl=e=>e.target.closest?.("button, a[data-act]");
+function cancelTap(){touchPress=null}
+document.addEventListener("pointerdown",e=>{
+ // A fresh physical pointer sequence belongs to a new control, not the prior tap.
+ lastTouchActivation=null;
+ if(!["touch","mouse","pen"].includes(e.pointerType)||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ const el=touchControl(e);touchPress=el&&!el.disabled&&el.getAttribute("aria-disabled")!=="true"?{el,id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}:null;
+},{passive:true});
+document.addEventListener("pointermove",e=>{if(touchPress&&e.pointerId===touchPress.id&&Math.hypot(e.clientX-touchPress.x,e.clientY-touchPress.y)>12)cancelTap()},{passive:true});
+document.addEventListener("pointercancel",cancelTap,{passive:true});
+document.addEventListener("scroll",cancelTap,{capture:true,passive:true});
+document.addEventListener("pointerup",e=>{
+ if(!["touch","mouse","pen"].includes(e.pointerType)||!e.isPrimary||e.button!==0||!touchPress)return;
+ const t=touchPress;cancelTap();
+ const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("button, a[data-act]");
+ if(e.pointerId!==t.id||!t.el.isConnected||t.el.disabled||t.el.getAttribute("aria-disabled")==="true"||hit!==t.el||touchControl(e)!==t.el||Math.hypot(e.clientX-t.x,e.clientY-t.y)>12||performance.now()-t.at>750)return;
+ lastTouchActivation={at:performance.now(),x:e.clientX,y:e.clientY};
+ e.preventDefault();t.el.click();
+});
+function sameCompletedTap(x,y){const t=lastTouchActivation;return !!t&&performance.now()-t.at<500&&Math.hypot(x-t.x,y-t.y)<=16}
+document.addEventListener("touchend",e=>{
+ // Prevent compatibility mouse/click generation for only an already handled
+ // stationary tap; native input/scroll and later physical gestures stay native.
+ if([...e.changedTouches].some(t=>sameCompletedTap(t.clientX,t.clientY))&&e.cancelable)e.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener("click",e=>{
+ if(e.isTrusted&&e.detail>0&&sameCompletedTap(e.clientX,e.clientY)){e.preventDefault();e.stopImmediatePropagation();lastTouchActivation=null}
+},{capture:true});
+document.addEventListener("click",e=>{const el=e.target.closest("[data-act],#reset");if(!el||el.tagName==="A"&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0))return;e.preventDefault();const a=el.id==="reset"?"reset":el.dataset.act,id=el.dataset.id,v=el.dataset.value;try{
+ if(a==="shop"||a==="owner"){close();mode=a;render();app.focus();return}
+ if(a==="reset"){if(!confirm("Reset all fictional products, stock, bag and orders in this tab?"))return;close();state=D.seeded(photos);filters=defaultFilters();tab="Overview";mode="shop";libraryQuery=ownerQuery=ownerStatus="";keep();render();toast("Demo reset.");return}
+ if(a==="browse"){$("#catalog").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});return}
+ if(a==="collection"){filters.mode=id;shop();return}if(a==="clear-filters"){filters=defaultFilters();shop();return}
+ if(a==="close"){close();return}if(a==="bag"){showBag();return}if(a==="detail"){detail(id,filters.color,filters.size);return}if(a==="size"){detail(selected,selectedColor,id);return}
+ if(a==="add"){const pid=selected,n=modal.querySelector('[name="pairs"]').value;commit(s=>D.add(s,pid,id,n),"Pair added to demo bag.");showBag();return}
+ if(["bag-minus","bag-plus","bag-remove","accept-price"].includes(a)){commit(s=>a==="bag-remove"?D.removeBag(s,id):a==="accept-price"?D.acceptPrice(s,id):D.changeBag(s,id,a==="bag-plus"?1:-1));showBag();return}
+ if(a==="checkout"){const o=commit(s=>D.checkout(s),"Created a simulated order. No payment was made.");showOrder(o.id);return}
+ if(a==="order-action"){const o=commit(s=>D.orderAction(s,id,v),"Simulated order updated.");if(modal.open)showOrder(o.id);return}
+ if(a==="tab"){close();tab=id;owner();return}
+ if(a==="create"){const p=commit(s=>D.create(s));editor(p.id);return}
+ if(a==="prepare"){const p=commit(s=>D.prepare(s,photos,id));toast(p.status==="draft"?"Opened local demo draft.":"Opened existing sample product.");editor(p.id);return}
+ if(a==="edit"){editor(id);return}if(a==="stock"){stockEditor(id);return}
+ if(a==="status"){commit(s=>D.publication(s,id,v),"Demo status updated.");return}
+ if(a==="zero"){commit(s=>D.zero(s,id),"Demo stock marked sold out.");return}
+ if(["stock-plus","stock-minus","stock-zero"].includes(a)){const vid=el.dataset.vid,p=D.get(state,id),old=p.variants.find(x=>x.id===vid);commit(s=>D.stock(s,id,vid,a==="stock-zero"?0:Math.max(0,old.qty+(a==="stock-plus"?1:-1)),old.alert),"Demo stock updated.");stockEditor(id);return}
+}catch(err){toast(err.message)}});
+keep();render();
+})();
