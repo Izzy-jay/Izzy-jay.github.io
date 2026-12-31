@@ -1,0 +1,318 @@
+(function () {
+  'use strict';
+  const M=window.YumBamDemoModel;
+  let state=M.initialState();
+  let view='home', photoId=null, noticeTimer=null, currentTransition=null, navigationEpoch=0;
+  let filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};
+  let feedMode='latest';
+  let pantryCompare='flatbread';
+  let rankPantry=false;
+  let profileCreator='demo-cook';
+  const scrollPositions=new Map();
+  const main=document.getElementById('main-content');
+  const nav=document.getElementById('primary-nav');
+  const announcement=document.getElementById('announcement');
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const iconPaths={
+    home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/>',
+    explore:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    create:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    saved:'<path d="M6 4h12v16l-6-4-6 4z"/>',
+    profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.8-7 8-7s8 2.5 8 7"/>',
+    pantry:'<path d="M4 8h16l-1 12H5zM8 8V6a4 4 0 0 1 8 0v2"/>',
+    shopping:'<path d="M4 7h16M4 12h16M4 17h16"/><path d="m2 7 .2 0m-.2 5 .2 0m-.2 5 .2 0"/>',
+    heart:'<path d="M20.8 8.7c0 4.7-8.8 9.8-8.8 9.8S3.2 13.4 3.2 8.7C3.2 4.3 8.4 3 12 7c3.6-4 8.8-2.7 8.8 1.7z"/>',
+    arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2c0-3 3-5 6-5s6 2 6 5v2m3-13c3 0 3 6 0 6m-1 2c3 0 4 2 4 5"/>',
+    search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+    check:'<path d="m5 12 4 4L19 6"/>',
+    back:'<path d="M19 12H5m6-6-6 6 6 6"/>',
+    comment:'<path d="M20 11a8 8 0 0 1-8 8l-4-.8-4 2 1-4A8 8 0 1 1 20 11z"/>',
+    settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>'
+  };
+  const ico=(name,cl='')=>`<svg class="icon ${cl}" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name]||iconPaths.arrow}</svg>`;
+  const moneyNone='No purchases or marketplace connection in this sandbox.';
+  const makeButton=(label,act,id='',cls='button button-secondary',attrs='')=>`<button class="${cls}" type="button" data-act="${act}" data-id="${esc(id)}" data-key="${act}-${esc(id)}" ${attrs}>${label}</button>`;
+  const pill=(label,style='')=>`<span class="pill ${style}">${esc(label)}</span>`;
+  const link=(label,route,cls='button button-secondary',attrs='')=>`<a href="#${esc(route)}" class="${cls}" ${attrs}>${label}</a>`;
+  const opts=(values,chosen,empty)=> (empty!==undefined?`<option value="">${esc(empty)}</option>`:'')+values.map(x=>`<option value="${esc(x)}"${chosen===x?' selected':''}>${esc(x)}</option>`).join('');
+  const itemOptions=(chosen='')=>Object.entries(M.items).map(([id,item])=>`<option value="${id}"${chosen===id?' selected':''}>${esc(item.name)} · ${item.unit}</option>`).join('');
+  const creatorName=id=>id==='demo-cook'?state.identity.name:M.creators[id]?.name||'Sample cook';
+  const avatarSymbol=id=>id==='demo-cook'?({none:'DC',sun:'☀',leaf:'❧',bowl:'◕'}[state.identity.avatar]||'DC'):M.creators[id]?.initials||'DC';
+  function announce(text){
+    clearTimeout(noticeTimer);announcement.textContent=text;announcement.classList.toggle('visible',!!text);
+    if(text)noticeTimer=setTimeout(()=>{announcement.textContent='';announcement.classList.remove('visible');},4500);
+  }
+  function route(){
+    const hash=location.hash.slice(1);
+    if(!hash||hash==='main-content')return 'home';
+    return /^(home|explore|create|saved|profile|pantry|shopping|preferences|about|recipe\/[a-z0-9-]+|cook\/[a-z0-9-]+|creator\/[a-z0-9-]+)$/.test(hash)?hash:'home';
+  }
+  function menuActive(id){
+    if(id==='explore')return view==='explore'||view.startsWith('recipe/')||view.startsWith('cook/');
+    if(id==='profile')return view==='profile'||view==='preferences'||view.startsWith('creator/');
+    return id===view;
+  }
+  function renderNav(){
+    const entries=[['home','Home'],['explore','Explore'],['create','Create'],['saved','Saved'],['profile','Profile'],['pantry','My Pantry'],['shopping','Shopping']];
+    nav.innerHTML=entries.map(([id,label])=>`<a href="#${id}" class="nav-item${menuActive(id)?' active':''}"${menuActive(id)?' aria-current="page"':''}>${ico(id)}<span>${label}</span></a>`).join('');
+  }
+  function heading(kicker,title,description,actions=''){
+    return `<div class="page-heading"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(description)}</p></div>${actions?'<div class="heading-actions">'+actions+'</div>':''}</div>`;
+  }
+  function card(r){
+    const liked=state.likes.includes(r.id),saved=state.saves.includes(r.id);
+    return `<article class="recipe-card" aria-labelledby="title-${r.id}">
+      <div class="card-photo-wrap"><a href="#recipe/${r.id}" class="card-photo-link" aria-label="Open ${esc(r.title)}"><img src="${M.images[r.image].src}" alt="${esc(M.images[r.image].alt)}" class="card-photo ${photoId===r.id?'shared-photo':''}" data-photo-id="${r.id}" loading="eager"></a>
+      <div class="overlay-label">${esc(r.origin)}</div>
+      <button type="button" class="reaction ${liked?'selected':''}" aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'} ${esc(r.title)}" data-act="like" data-id="${r.id}" data-key="like-${r.id}">${ico('heart')} <span>${M.likeCount(state,r)}</span></button></div>
+      <div class="card-body"><div class="card-meta">${pill(r.category)} <span>${esc(r.cuisine)}</span></div><div class="card-title-row"><h2 id="title-${r.id}"><a href="#recipe/${r.id}">${esc(r.title)}</a></h2><a class="round-go" href="#recipe/${r.id}" aria-label="View ${esc(r.title)}">${ico('arrow')}</a></div><p>${esc(r.subtitle)}</p>
+      <div class="meta-row"><span>${ico('clock')} ${r.minutes} min</span><span>${ico('users')} ${r.servings} servings</span><span>${esc(r.difficulty)}</span></div>
+      <div class="card-bottom"><a href="#creator/${esc(r.creator)}">${esc(creatorName(r.creator))}</a><button class="icon-button save ${saved?'selected':''}" aria-label="${saved?'Unsave':'Save'} ${esc(r.title)}" aria-pressed="${saved}" data-act="save" data-id="${r.id}" data-key="save-${r.id}">${ico('saved')}</button></div></div></article>`;
+  }
+  function cards(list,empty='No matching sample recipes. Change the filters or reset them.'){
+    return list.length?`<div class="recipe-grid">${list.map(card).join('')}</div>`:`<div class="empty-state"><h2>Nothing here yet</h2><p>${esc(empty)}</p>${link('Explore sample recipes','explore','button button-primary')}</div>`;
+  }
+  function home(){
+    const featured=M.findRecipe(state,'pilau')||state.recipes[0];
+    const list=M.discovery(state,{following:feedMode==='following',taste:feedMode==='taste'});
+    return `<section class="hero"><img class="hero-image" src="${M.images[featured.image].src}" alt="${esc(M.images[featured.image].alt)}"><div class="hero-shade"></div><div class="hero-content"><div class="eyebrow">✦ &nbsp; FROM KITCHENS AROUND THE WORLD</div><h1>Find your<br><em>next favorite.</em></h1><p>A photo-first food discovery experience. Explore dishes, cook along and make the most of what you already own.</p><div class="actions">${link('Explore recipes '+ico('arrow'),'explore','button button-primary')}${link('My Pantry','pantry','button button-glass')}</div><div class="hero-note">Generated food image · fictional sample dish</div></div></section>
+    <div class="quick-strip">${link(ico('create')+' Create a recipe','create','quick-card')}${link(ico('pantry')+' Owned ingredients','pantry','quick-card')}${link(ico('shopping')+' Shopping list','shopping','quick-card')}${link(ico('profile')+' Taste preview','preferences','quick-card')}</div>
+    <section class="section"><div class="section-head"><div><div class="eyebrow">YOUR FOOD COMMUNITY</div><h2>Fresh from the feed</h2></div><div class="segmented" aria-label="Feed mode">${['latest','following','taste'].map(mode=>makeButton(mode==='latest'?'Latest':mode==='following'?'Following':'Taste preview','feed-mode',mode,'chip '+(feedMode===mode?'active':''),`aria-pressed="${feedMode===mode}"`)).join('')}</div></div>
+    ${feedMode==='taste'?'<p class="helper">Optional unshipped taste concept: locally ranks the sample feed by positive selections only. Not dietary or allergy filtering.</p>':''}
+    ${cards(list,feedMode==='following'?'Follow one of the fictional chefs from their recipe to populate this feed.':'No examples yet.')}</section>`;
+  }
+  function explore(){
+    const list=M.discovery(state,filters);
+    return `${heading('DISCOVER SOMETHING DELICIOUS','Our recipes','Search and combine meal, cuisine, time and difficulty filters across the sample collection.')}
+    <section class="filters panel"><form id="filter-form" class="filter-form"><label class="search-field"><span>${ico('search')} Search recipes</span><input name="term" aria-label="Search recipes" maxlength="100" value="${esc(filters.term)}" placeholder="Try rice or flatbread"></label><details class="filter-details" ${matchMedia('(max-width: 850px)').matches?'':'open'}><summary>Filter recipes${[filters.category,filters.cuisine,filters.limit,filters.difficulty].filter(Boolean).length?' · '+[filters.category,filters.cuisine,filters.limit,filters.difficulty].filter(Boolean).length+' active':''}</summary><div class="filter-grid"><label>Meal<select name="category" aria-label="Meal">${opts(M.categories,filters.category,'All meals')}</select></label><label>Cuisine<select name="cuisine" aria-label="Cuisine">${opts(M.cuisines,filters.cuisine,'All cuisines')}</select></label><label>Cooking time<select name="limit" aria-label="Cooking time">${opts(['15','30','45'],filters.limit,'Any time (min)')}</select></label><label>Difficulty<select name="difficulty" aria-label="Difficulty">${opts(['Easy','Medium'],filters.difficulty,'Any difficulty')}</select></label></div></details><div class="actions filter-actions"><button class="button button-primary" type="submit">Apply filters</button>${makeButton('Clear filters','clear-filters')}</div></form></section>
+    <div class="section-head"><h2>Discover meals</h2><span class="helper">${list.length} of ${state.recipes.length} sample recipes shown</span></div>${cards(list)}`;
+  }
+  function recipe(id){
+    const r=M.findRecipe(state,id);if(!r||state.hiddenCreators.includes(r.creator))return notFound();
+    const c=M.cooking(state,id), liked=state.likes.includes(id),saved=state.saves.includes(id);
+    const entries=M.scaleIngredients(r,c.servings);
+    const comments=[...r.sampleComments,...(state.comments[id]||[])];
+    const following=state.follows.includes(r.creator);
+    return `<div class="back-row">${link(ico('back')+' Explore','explore','text-link')}${pill('Fictional recipe · not kitchen-tested')}</div>
+    <div class="detail-hero"><img src="${M.images[r.image].src}" alt="${esc(M.images[r.image].alt)}" class="detail-photo ${photoId===id?'shared-photo':''}" data-photo-id="${id}"><div class="detail-gradient"></div><div class="detail-heading"><div class="eyebrow">${esc(r.origin)} · ${esc(r.category)}</div><h1>${esc(r.title)}</h1><p>${esc(r.subtitle)}</p></div></div>
+    <div class="detail-actions panel"><div class="creator-line"><span class="avatar" aria-hidden="true">${esc(avatarSymbol(r.creator))}</span><div><a href="#creator/${r.creator}"><strong>${esc(creatorName(r.creator))}</strong></a><small>Fictional demo creator</small></div></div><div class="actions">${r.creator!=='demo-cook'?makeButton(following?'Following':'Follow','follow',r.creator,'button button-secondary',`aria-pressed="${following}"`):''}${makeButton(ico('heart')+' '+M.likeCount(state,r),'like',r.id,'button button-secondary '+(liked?'selected':''),`aria-pressed="${liked}" aria-label="${liked?'Unlike':'Like'} ${esc(r.title)}"`)}${makeButton(ico('saved')+' '+(saved?'Saved':'Save'),'save',r.id,'button button-secondary '+(saved?'selected':''),`aria-pressed="${saved}"`)}</div></div>
+    <div class="detail-grid">
+    <section class="panel stack"><div class="section-head"><h2>Ingredients</h2><div class="servings" aria-label="Servings"><button class="icon-button" data-act="serving-minus" data-id="${id}" data-key="serving-minus-${id}" aria-label="Decrease servings" ${c.servings<=1?'disabled':''}>−</button><span aria-live="polite">${c.servings} servings</span><button class="icon-button" data-act="serving-plus" data-id="${id}" data-key="serving-plus-${id}" aria-label="Increase servings" ${c.servings>=12?'disabled':''}>+</button></div></div><p class="helper">Scaled for the chosen servings. Sample quantities only; not cooking or safety instructions.</p><ul class="ingredient-list">${entries.map(l=>`<li><span>${esc(l.name)}</span><strong>${M.formatAmount(l.amount)} ${esc(l.unit)}</strong></li>`).join('')}</ul>
+    ${makeButton('Add base-recipe missing amounts to shopping','missing-shop',id,'button button-secondary')}<p class="helper">Original recipe amounts only. Shopping list is not owned stock.</p></section>
+    <section class="panel stack"><div class="section-head"><h2>Cooking preview</h2>${pill(r.minutes+' min')}</div><ol class="step-list">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="helper">Interactive demonstration only. Not verified culinary instructions.</p>${link('Start / resume cooking '+ico('arrow'),'cook/'+id,'button button-primary')}${link('Compare with My Pantry','pantry','button button-secondary','data-pantry-recipe="'+id+'"')}</section></div>
+    <section class="panel stack"><div class="section-head"><h2>Ingredient information</h2>${pill('Unverified','warning')}</div><div class="callout"><strong>Generic ingredient evidence only</strong><p>The displayed names are limited to this fictional recipe. Composition, product labels, optional additions and cross-contact are unknown. This cannot establish dietary suitability and does not collect personal health information.</p></div><details><summary>Review listed ingredients and unknowns</summary><p>${esc(entries.map(x=>x.name).join(', '))}. These are explicit sample labels, not a complete review. No absence or safety claim is made.</p></details></section>
+    <section class="panel stack"><div class="section-head"><h2>Recipe discussion</h2>${pill(comments.length+' sample comments')}</div><p class="helper">Fictional comments stay in this tab. No message is sent to a person.</p><ul class="comments">${comments.length?comments.map(x=>`<li><div class="comment-top"><strong>${esc(x.author)}</strong>${x.id?makeButton('Remove','comment-remove',x.id,'text-button',`data-recipe="${id}" aria-label="Remove your sample comment"`):pill('Sample')}</div><p>${esc(x.text)}</p></li>`).join(''):'<li>No sample discussion yet.</li>'}</ul><form id="comment-form" data-recipe="${id}" class="stack"><label>Write a sample cooking tip or question<textarea required name="comment" maxlength="240" rows="3" placeholder="Test with fictional text. Do not enter personal information."></textarea></label><button class="button button-primary">Add local sample comment</button></form></section>
+    <section class="panel stack"><h2>Sample post controls</h2><p class="helper">These local-only controls simulate a review flag or hiding a fictional creator. Nothing is sent to moderators or users.</p><div class="actions">${makeButton(state.reports.includes(id)?'Remove sample review flag':'Flag sample post for review','report',id,'button button-secondary',`aria-pressed="${state.reports.includes(id)}"`)}${r.creator!=='demo-cook'?makeButton('Hide fictional creator','hide',r.creator,'button button-secondary'):''}${makeButton('Show sample link','share',id,'button button-secondary')}</div><div id="sample-link-box" hidden><label>Demo recipe address<input type="text" id="sample-link" readonly></label><p class="helper">Only existing sample recipes are available in a different tab. Newly created examples are session-only.</p></div></section>`;
+  }
+  function cookView(id){
+    const r=M.findRecipe(state,id);if(!r||state.hiddenCreators.includes(r.creator))return notFound();const c=M.cooking(state,id);
+    const entries=M.scaleIngredients(r,c.servings);
+    const rem=M.timerRemaining(c.timer),active=c.timer.deadline!==null&&rem>0;
+    return `${heading('PRIVATE COOKING SIMULATION','Cook along',r.title,link(ico('back')+' Recipe','recipe/'+id,'button button-secondary'))}
+      <div class="cooking-layout"><section class="panel stack"><h2>Preparation checklist</h2><p class="helper">Tick readiness only. This never removes anything from My Pantry.</p><div class="servings" aria-label="Servings">${makeButton('−','serving-minus',id,'icon-button','aria-label="Decrease servings" '+(c.servings<=1?'disabled':''))}<span>${c.servings} servings</span>${makeButton('+','serving-plus',id,'icon-button','aria-label="Increase servings" '+(c.servings>=12?'disabled':''))}</div>
+      <ul class="check-list">${entries.map(l=>`<li><label class="check-row"><input type="checkbox" data-change="prep" data-recipe="${id}" data-id="${l.id}" data-key="prep-${l.id}" ${c.checked.includes(l.id)?'checked':''}><span>${esc(l.name)}</span><strong>${M.formatAmount(l.amount)} ${l.unit}</strong></label></li>`).join('')}</ul></section>
+      <section class="panel stack"><h2>Demo timer</h2><p class="helper">Wall-clock countdown; it continues while navigating this tab. Not a real cooking safety timer.</p><div id="timer-display" data-timer="${id}" class="timer-number" aria-label="Time remaining">${formatTime(rem)}</div><div class="actions">${makeButton(active?'Pause':rem===0?'Start again':'Start / resume','timer-toggle',id,'button button-primary')}${makeButton('Reset 30 seconds','timer-reset',id)}</div><div class="actions">${makeButton('1 minute','timer-preset',id,'chip','data-seconds="60"')}${makeButton('2 minutes','timer-preset',id,'chip','data-seconds="120"')}${makeButton('5 minutes','timer-preset',id,'chip','data-seconds="300"')}</div></section></div>
+      <section class="panel stack"><h2>Steps</h2><ul class="check-list">${r.steps.map((step,i)=>`<li><label class="check-row"><input type="checkbox" data-change="step" data-recipe="${id}" data-id="${i}" data-key="step-${i}" ${c.steps.includes(i)?'checked':''}><span><b>Step ${i+1}</b> · ${esc(step)}</span></label></li>`).join('')}</ul><p>${c.steps.length} / ${r.steps.length} sample steps marked</p>${c.finished?'<div class="callout"><strong>Demo cook finished.</strong><p>Preparation marks and completion did not debit pantry inventory.</p></div>':makeButton('Finish demo cook','finish-cook',id,'button button-primary',c.steps.length===r.steps.length?'':'disabled')}</section>`;
+  }
+  function formatTime(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function pantry(){
+    const owned=Object.entries(state.pantry).filter(([id,q])=>M.items[id]&&q>0);
+    const visible=state.recipes.filter(x=>!state.hiddenCreators.includes(x.creator));const r=visible.find(x=>x.id===pantryCompare)||visible[0];pantryCompare=r?.id||'';
+    const match=r?M.matchRecipe(state,r):null;
+    const ranked=rankPantry?M.rankedMatches(state):[];
+    const matchRows=m=>`<div class="match-counts">${pill(m.counts.covered+' covered','good')} ${pill(m.counts.partial+' partial','warning')} ${pill(m.counts.missing+' missing','danger')} ${m.counts.unknown?pill(m.counts.unknown+' check amount','warning'):''}</div><ul class="ingredient-list">${m.lines.map(l=>`<li><span><b>${esc(l.name)}</b><small>Own ${esc(l.owned??'unknown')} ${esc(l.unit)} · need ${esc(l.needed??'unknown')} ${esc(l.unit)}</small></span><span class="status-${l.status}">${l.status==='covered'?'Covered':l.status==='unknown'?'Check amount':l.missing+' '+l.unit+' short'}</span></li>`).join('')}</ul>`;
+    return `${heading('YOUR KITCHEN','My Pantry','Track only ingredients you actually own in this fictional session.',link('Shopping list '+ico('arrow'),'shopping','button button-secondary'))}
+    <div class="two-col"><section class="panel stack"><h2>Add owned ingredient</h2><form id="pantry-add" class="stack"><label>Ingredient<select name="ingredient" aria-label="Ingredient">${itemOptions('flour')}</select></label><label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="100"></label><p class="helper">Whole grams (g), millilitres (ml) or counts. No conversion between volume, weight and count.</p><button class="button button-primary">Add to pantry</button></form></section>
+    <section class="panel stack"><div class="section-head"><h2>Owned ingredients</h2>${pill(owned.length+' items')}</div><p class="helper">Initial values are fictional. + and − change owned stock only.</p><div class="stock-list">${owned.length?owned.map(([id,amount])=>`<div class="stock-row"><div><strong>${esc(M.items[id].name)}</strong><small>${amount.toLocaleString('en-US')} ${M.items[id].unit} owned</small></div><form class="stock-edit" data-stock="${id}"><label class="sr-only" for="stock-${id}">Adjustment amount for ${esc(M.items[id].name)}</label><input id="stock-${id}" type="number" min="1" max="1000000" step="1" name="amount" inputmode="numeric" value="100" required><button type="submit" class="icon-button" value="add" aria-label="Add amount for ${esc(M.items[id].name)}">+</button><button type="submit" class="icon-button" value="subtract" aria-label="Use amount for ${esc(M.items[id].name)}">−</button></form>${makeButton('Remove','pantry-remove',id,'text-button',`aria-label="Remove ${esc(M.items[id].name)} from pantry"`)}</div>`).join(''):'<p>No owned sample ingredients yet.</p>'}</div></section></div>
+    <section class="panel stack"><div class="section-head"><h2>Compare with a recipe</h2>${pill('Inventory only')}</div><div class="callout">This compares the original sample quantities against owned stock. It does not establish eligibility or safety, and never changes any personal dietary preferences.</div><form id="compare-form" class="inline-form"><label>Sample recipe<select name="recipe" aria-label="Sample recipe">${visible.map(x=>`<option value="${x.id}" ${x.id===pantryCompare?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label><button class="button button-primary">Compare amounts</button></form>${match?`<h3>${esc(match.recipe.title)} · ${match.recipe.servings} original servings</h3>${matchRows(match)}${makeButton('Add known missing amounts to shopping','missing-shop',match.recipe.id,'button button-secondary')}${link('Open sample recipe','recipe/'+match.recipe.id,'text-link')}`:''}</section>
+    <section class="panel stack"><div class="section-head"><div><h2>Recipe amount matches</h2><p class="helper">Ranked by comparable owned quantities, not dietary suitability.</p></div>${makeButton(rankPantry?'Refresh matches':'Compare all sample recipes','rank-pantry','','button button-primary')}</div>
+    ${rankPantry?ranked.length?`<div class="match-grid">${ranked.map(m=>`<article class="mini-match"><img src="${M.images[m.recipe.image].src}" alt="${esc(M.images[m.recipe.image].alt)}"><div><h3>${esc(m.recipe.title)}</h3>${matchRows(m)}${link('View recipe','recipe/'+m.recipe.id,'button button-secondary')}</div></article>`).join('')}</div>`:'<p>No sample recipe has a known covered or partial amount yet.</p>':'<p>Compare your current owned stock to see partial recipe ideas.</p>'}</section>`;
+  }
+  function shopping(){
+    const rows=Object.entries(state.shopping);
+    return `${heading('PLAN YOUR NEXT COOK','Shopping list','A local sample list, independent of your owned pantry.',link('My Pantry '+ico('arrow'),'pantry','button button-secondary'))}
+    <div class="two-col"><section class="panel stack"><h2>Add or update an item</h2><form id="shopping-add" class="stack"><label>Ingredient<select name="ingredient" aria-label="Ingredient">${itemOptions('flour')}</select></label><label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="100" required></label><button class="button button-primary">Add to shopping list</button></form><p class="helper">Checking an item does not transfer it into pantry stock. ${moneyNone}</p></section>
+    <section class="panel stack"><div class="section-head"><h2>Items</h2>${pill(rows.filter(([,x])=>x.checked).length+' of '+rows.length+' checked')}</div><div class="stock-list">${rows.length?rows.map(([id,row])=>`<div class="shopping-row"><label class="check-row"><input type="checkbox" data-change="bought" data-id="${id}" data-key="bought-${id}" ${row.checked?'checked':''}><span class="${row.checked?'crossed':''}"><b>${esc(M.items[id].name)}</b><small>${row.amount} ${M.items[id].unit}</small></span></label><form class="shopping-edit" data-shopping="${id}"><label class="sr-only" for="shop-${id}">Quantity for ${esc(M.items[id].name)}</label><input type="number" name="amount" id="shop-${id}" min="1" max="1000000" step="1" value="${row.amount}" required><button class="button button-quiet" type="submit">Update</button></form>${makeButton('Remove','shop-remove',id,'text-button',`aria-label="Remove ${esc(M.items[id].name)} from shopping list"`)}</div>`).join(''):'<p>Your sample shopping list is empty.</p>'}</div></section></div>`;
+  }
+  function create(){
+    return `${heading('CREATE A SAMPLE POST','Share a recipe concept','Choose one of the generated illustrations and complete a fictional recipe. This is a local preview, not a user upload or public post.')}
+    <form id="create-form" class="create-grid"><section class="panel stack"><h2>Recipe cover</h2><img class="create-preview" id="create-preview" src="${M.images.pilau.src}" alt="${esc(M.images.pilau.alt)}"><label>Sample illustration<select name="image" id="create-image" aria-label="Sample illustration">${Object.keys(M.images).map(k=>`<option value="${k}">${esc(k==='oats'?'Banana oats':k==='pilau'?'Spiced rice':k==='jollof'?'Tomato rice':'Herb flatbread')}</option>`).join('')}</select></label><p class="helper">Generated food illustration. No uploads, device files or camera access.</p></section><section class="panel stack"><h2>Recipe basics</h2><label>Fictional title<input name="title" maxlength="60" required placeholder="Example: My sample rice bowl"></label><div class="two-col compact"><label>Meal<select name="category" aria-label="Meal">${opts(M.categories,'Lunch')}</select></label><label>Cuisine<select name="cuisine" aria-label="Cuisine">${opts(M.cuisines,'Everyday')}</select></label></div><div class="two-col compact"><label>Minutes<input name="minutes" type="number" min="1" max="180" value="20" required></label><label>Servings<input name="servings" type="number" min="1" max="12" value="2" required></label></div><h3>Ingredients (up to three)</h3>${[0,1,2].map(i=>`<div class="ingredient-fields"><label>Ingredient ${i+1}<select name="item${i}" aria-label="Ingredient ${i+1}">${i?'<option value="">None</option>':''}${itemOptions(i===0?'rice':'')}</select></label><label>Amount<input name="qty${i}" type="number" min="1" max="1000000" step="1" ${i===0?'required value="100"':''} placeholder="Listed unit"></label></div>`).join('')}<label>One sample preparation step<textarea name="steps" maxlength="300" rows="4" required placeholder="Illustrative text only. Do not enter real personal information."></textarea></label><button class="button button-primary">Create local sample recipe</button></section></form>`;
+  }
+  function creator(id){
+    const c=M.creators[id];if(!c||state.hiddenCreators.includes(id))return notFound();const stats=M.insights(state,id);const following=state.follows.includes(id);
+    return `${heading('FICTIONAL CREATOR PROFILE',creatorName(id),id==='demo-cook'?state.identity.bio:c.bio, id!=='demo-cook'?makeButton(following?'Following':'Follow sample creator','follow',id,'button button-primary',`aria-pressed="${following}"`):link('My profile','profile'))}
+    <section class="panel creator-profile"><span class="avatar avatar-large" aria-hidden="true">${esc(avatarSymbol(id))}</span><div><h2>${esc(creatorName(id))}</h2><p>${esc(c.handle)}</p><p>${esc(id==='demo-cook'?state.identity.bio:c.bio)}</p></div><dl class="metrics"><div><dt>Sample recipes</dt><dd>${stats.recipes}</dd></div><div><dt>Local follows</dt><dd>${stats.followers}</dd></div><div><dt>Sample likes</dt><dd>${stats.totalLikes}</dd></div></dl></section>
+    <section class="section"><div class="section-head"><h2>Recipe gallery</h2>${pill('Synthetic activity')}</div>${cards(state.recipes.filter(r=>r.creator===id),'This fictional creator has not added a recipe yet.')}</section>`;
+  }
+  function profile(){
+    const c=M.creators['demo-cook'],stats=M.insights(state,profileCreator), selected=M.creators[profileCreator]||c;
+    const max=Math.max(1,...Object.values(stats.byCuisine));
+    return `${heading('YOUR SAMPLE ACCOUNT','Your profile','A fictional profile and a calculated sample creator dashboard. No real account exists.',link('Create a recipe','create','button button-primary'))}
+    <div class="two-col"><section class="panel stack"><div class="creator-line"><span class="avatar avatar-large">${esc(avatarSymbol('demo-cook'))}</span><div><h2>${esc(state.identity.name)}</h2><p>${esc(c.handle)}</p><p class="helper">${esc(state.identity.bio)}</p></div></div><div class="metrics"><div><span>Recipes created</span><strong>${M.insights(state,'demo-cook').recipes}</strong></div><div><span>Saved sample recipes</span><strong>${state.saves.length}</strong></div><div><span>Following</span><strong>${state.follows.length}</strong></div></div><div class="actions">${link('Saved recipes','saved','button button-secondary')}${link('Optional taste prototype','preferences','button button-secondary')}${link('My Pantry','pantry','button button-secondary')}</div></section>
+    <section class="panel stack"><div class="section-head"><h2>Creator insights</h2>${pill('SAMPLE METRICS')}</div><label>Choose fictional creator<select id="insights-creator" aria-label="Choose fictional creator">${Object.entries(M.creators).map(([id,x])=>`<option value="${id}" ${profileCreator===id?'selected':''}>${esc(creatorName(id))}</option>`).join('')}</select></label><p class="helper">Calculated from fictional recipe records and your local likes. No tracking, page views or real audience data.</p><div class="metrics"><div><span>Current sample likes</span><strong>${stats.totalLikes}</strong></div><div><span>Photo recipe count</span><strong>${stats.recipes}</strong></div><div><span>Recipes liked</span><strong>${stats.likedRecipes}</strong></div></div><h3>${esc(creatorName(profileCreator))} · cuisine likes</h3>${Object.keys(stats.byCuisine).length?Object.entries(stats.byCuisine).map(([k,n])=>`<div class="bar-row"><label>${esc(k)} · ${n}</label><progress max="${max}" value="${n}">${n}</progress></div>`).join(''):'<p>No sample likes yet.</p>'}<h3>Most liked sample recipes</h3>${stats.rows.length?`<ol class="ranking">${stats.rows.map(x=>`<li><a href="#recipe/${x.recipe.id}">${esc(x.recipe.title)}</a><span>${x.likes} likes</span></li>`).join('')}</ol>`:'<p>Nothing to rank yet.</p>'}</section></div>
+    <section class="section"><div class="section-head"><h2>Your local sample recipes</h2>${pill(M.insights(state,'demo-cook').recipes+' created')}</div>${cards(state.recipes.filter(r=>r.creator==='demo-cook'),'Create a sample post to see it here.')}
+    ${state.recipes.filter(r=>r.creator==='demo-cook').map(r=>`<div class="actions own-actions">${makeButton('Remove local recipe: '+esc(r.title),'remove-recipe',r.id,'button button-quiet')}</div>`).join('')}</section>
+    <section class="panel stack"><h2>Edit sample identity</h2><p class="helper">Presets only. This demonstrates profile changes without personal data or actual photo uploads.</p><form id="identity-form" class="stack"><div class="two-col compact"><label>Sample display name<select name="name" aria-label="Sample display name">${opts(['Demo Cook','Demo Kitchen','Sample Chef'],state.identity.name)}</select></label><label>Sample avatar<select name="avatar" aria-label="Sample avatar"><option value="none" ${state.identity.avatar==='none'?'selected':''}>Initials / remove sample avatar</option><option value="sun" ${state.identity.avatar==='sun'?'selected':''}>Sun</option><option value="leaf" ${state.identity.avatar==='leaf'?'selected':''}>Leaf</option><option value="bowl" ${state.identity.avatar==='bowl'?'selected':''}>Bowl</option></select></label></div><label>Sample bio<select name="bio" aria-label="Sample bio">${opts(['Local fictional cooking profile.','Exploring sample comfort foods.','Discovering fictional dishes.'],state.identity.bio)}</select></label><button class="button button-primary">Apply local profile changes</button></form></section>
+    <section class="panel stack"><h2>Local demo controls</h2><p class="helper">Hiding creators and sample review flags affect this tab only. They are not submissions or moderation decisions.</p><h3>Hidden fictional creators</h3>${state.hiddenCreators.length?state.hiddenCreators.map(id=>`<div class="follow-row"><span>${esc(creatorName(id))}</span>${makeButton('Show again','unhide',id)}</div>`).join(''):'<p>None hidden.</p>'}<h3>Sample review flags</h3>${state.reports.length?state.reports.map(id=>`<div class="follow-row"><span>${esc(M.findRecipe(state,id)?.title||'Sample recipe')}</span>${makeButton('Remove flag','report',id)}</div>`).join(''):'<p>No sample review flags.</p>'}</section>
+    <section class="panel stack"><h2>Following</h2>${state.follows.length?state.follows.map(id=>`<div class="follow-row"><a href="#creator/${id}">${esc(creatorName(id))}</a>${makeButton('Unfollow','follow',id)}</div>`).join(''):'<p>No fictional creators followed. Explore a recipe to try following.</p>'}</section>`;
+  }
+  function saved(){
+    return `${heading('PRIVATE IN-TAB COLLECTION','Saved recipes','Sample bookmarks live only in this tab.')}${cards(M.discovery(state,{saved:true}),'Save a sample recipe to build your collection.')}`;
+  }
+  function preferences(){
+    function group(name,title,values,chosen){return `<fieldset class="taste-group"><legend>${esc(title)}</legend><div class="option-grid">${values.map(([v,l])=>`<label class="taste-option"><input type="checkbox" name="${name}" value="${esc(v)}" ${chosen.includes(v)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;}
+    return `${heading('OPTIONAL · UNSHIPPED PROTOTYPE','What do you love to eat?','Try illustrative positive food likes. Skip or clear at any time. This is a separate demo concept, not part of the approved release.')}
+    <section class="panel stack"><div class="callout"><strong>Ordinary tastes only.</strong> No health, medical, religious or exclusion data is requested. The preview is temporary; it ranks only the fictional sample feed and never establishes food suitability.</div>
+    <form id="taste-form" class="stack">${group('cuisines','Cuisines you enjoy',M.cuisines.map(x=>[x,x]),state.taste.cuisines)}${group('dishes','Favorite sample dishes',state.recipes.slice(0,5).map(r=>[r.id,r.title]),state.taste.dishes)}${group('styles','Food styles you enjoy',['Plant-forward dishes','Meat dishes','Sweet treats','Comfort food'].map(x=>[x,x]),state.taste.styles)}
+    <div class="actions"><button class="button button-primary">Apply taste preview</button>${makeButton('Skip for now','taste-skip')}${makeButton('Clear sample choices','taste-clear','','button button-quiet')}</div></form></section>`;
+  }
+  function about(){
+    return `${heading('EMPLOYER PRESENTATION','About this sandbox','This is a newly authored public demonstration, not source code or a live deployment of the private YumBam application.')}
+    <section class="panel stack"><h2>What you can try</h2><ul class="feature-list"><li>Photo-first discovery, combined filters, opening recipes and creator galleries.</li><li>Local likes, bookmarks, following and sample discussions.</li><li>Ingredient/step checklists, serving adjustment and a running demo timer.</li><li>Local sample recipe creation with generated illustration preview.</li><li>Manual pantry stock, inventory-only match and shopping list edits.</li><li>Calculated fictional creator metrics and optional unshipped taste concept.</li></ul><h2>What is not connected</h2><p>No real accounts, backend, admissions, actual uploads, messaging, notifications, payments, merchant inventory, marketplace, actual moderation, health screening, automatic stock deductions, real shopping transfer, or public recipe publication. No claims of privacy or security certification, actual users, physical device testing or production readiness. Sample content is not culinary advice.</p><p><b>Reset Demo</b> clears everything you have changed; refreshing also resets all in-memory state. No user information is stored or sent.</p><h2>Food illustrations</h2><p>Four original OpenAI-generated imagery assets, created for this sandbox. They are illustrative, not camera photos or proof of cooking. See the included asset credits.</p>${link('Return to home','home','button button-primary')}</section>`;
+  }
+  function notFound(){return `<div class="empty-state"><h1>Sample not found</h1><p>This fictional item is not available in the current session.</p>${link('Explore sample recipes','explore','button button-primary')}</div>`;}
+  function render(){
+    renderNav();const [path,id]=view.split('/');
+    const pages={home,explore,create,saved,profile,pantry,shopping,preferences,about,recipe:()=>recipe(id),cook:()=>cookView(id),creator:()=>creator(id)};
+    main.innerHTML=(pages[path]||home)();
+    document.documentElement.dataset.theme=state.theme;
+    const theme=document.getElementById('theme-toggle');theme.textContent=state.theme==='dark'?'☀':'☾';theme.setAttribute('aria-label',state.theme==='dark'?'Switch to light theme':'Switch to dark theme');
+    document.title='YumBam | '+ (path==='recipe'?M.findRecipe(state,id)?.title||'Recipe':path[0].toUpperCase()+path.slice(1))+' · Employer demo';
+  }
+  function refresh(){
+    const previously=document.activeElement;
+    const key=previously?.getAttribute?.('data-key');const anchor=previously?.getAttribute?.('href');const current=window.scrollY;
+    render();window.scrollTo(0,current);
+    if(key){const el=Array.from(document.querySelectorAll('[data-key]')).find(x=>x.getAttribute('data-key')===key);el?.focus({preventScroll:true});}
+    else if(anchor){const el=Array.from(document.querySelectorAll('a[href]')).find(x=>x.getAttribute('href')===anchor);el?.focus({preventScroll:true});}
+  }
+  function clearTransition(){
+    if(currentTransition){try{currentTransition.skipTransition();}catch{}currentTransition=null;}
+    photoId=null;document.querySelectorAll('.shared-photo').forEach(x=>x.classList.remove('shared-photo'));
+  }
+  function switchView(next,{fromHistory=false,animate=true}={}){
+    const epoch=++navigationEpoch;
+    // A normal browser back/forward or fast second click can cancel the
+    // compositor animation. The content update remains authoritative.
+    clearTransition();
+    if(next===view)return;
+    scrollPositions.set(view,window.scrollY);
+    const previous=view;const prevId=previous.startsWith('recipe/')?previous.slice(7):null;
+    const destId=next.startsWith('recipe/')?next.slice(7):null;
+    const match=destId||prevId;
+    const oldPhoto=match?Array.from(document.querySelectorAll('[data-photo-id]')).find(x=>x.dataset.photoId===match):null;
+    const canTransition=animate&&oldPhoto&&typeof document.startViewTransition==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let changed=false;
+    function change(){
+      if(epoch!==navigationEpoch||changed)return;
+      changed=true;view=next;
+      if(!fromHistory)history.pushState(null,'','#'+next);
+      render();window.scrollTo(0,scrollPositions.get(next)||0);main.focus({preventScroll:true});
+    }
+    if(canTransition){
+      photoId=match;oldPhoto.classList.add('shared-photo');
+      try{
+        const tr=document.startViewTransition(change);
+        currentTransition=tr;
+        // ready rejects when the browser skips/cancels the transition. This
+        // is an animation outcome, not a failed navigation.
+        tr.ready.catch(()=>{});
+        tr.updateCallbackDone.catch(error=>{
+          if(epoch===navigationEpoch){
+            if(!changed) change();
+            else setTimeout(()=>{throw error;},0);
+          }
+        });
+        const cleanup=()=>{
+          if(currentTransition!==tr)return;
+          currentTransition=null;photoId=null;
+          document.querySelectorAll('.shared-photo').forEach(x=>x.classList.remove('shared-photo'));
+        };
+        tr.finished.then(cleanup,cleanup);
+      }catch{photoId=null;change();}
+    }else change();
+  }
+  const go=next=>switchView(next);
+  function op(result,success){if(result===true||result?.ok){announce(success);refresh();return true;}announce(result?.reason||'That sample action could not be completed.');return false;}
+  document.addEventListener('click',ev=>{
+    const a=ev.target.closest('a[href^="#"]');if(a){
+      const href=a.getAttribute('href').slice(1);if(href==='main-content'){ev.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'});return;}
+      if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+      ev.preventDefault();if(a.dataset.pantryRecipe)pantryCompare=a.dataset.pantryRecipe;go(href);return;
+    }
+    const b=ev.target.closest('button[data-act]');if(!b||b.disabled)return;
+    const {act,id}=b.dataset;const r=M.findRecipe(state,id);
+    switch(act){
+      case 'feed-mode':if(['latest','following','taste'].includes(id)){feedMode=id;refresh();}break;
+      case 'like':op(M.toggleLike(state,id),state.likes.includes(id)?'Liked in this demo.':'Like removed.');break;
+      case 'save':op(M.toggleSave(state,id),state.saves.includes(id)?'Saved in this tab.':'Removed from saved.');break;
+      case 'follow':op(M.toggleFollow(state,id),state.follows.includes(id)?'Following fictional creator.':'Unfollowed.');break;
+      case 'report':op(M.toggleReport(state,id),state.reports.includes(id)?'Sample review flag stored in this tab.':'Sample review flag removed.');break;
+      case 'hide':if(confirm('Hide this fictional creator from your local demo feed?')){if(M.toggleHide(state,id)){go('home');announce('Fictional creator hidden. Manage it under Profile.');}}break;
+      case 'unhide':op(M.toggleHide(state,id),'Fictional creator shown again.');break;
+      case 'share':{const box=document.getElementById('sample-link-box'),input=document.getElementById('sample-link');if(box&&input&&r){box.hidden=false;const sampleUrl=new URL('#recipe/'+r.id,location.href);sampleUrl.search='';input.value=sampleUrl.href;input.focus();input.select();announce('Sample address shown. No link was sent.');}break;}
+      case 'comment-remove':op(M.removeComment(state,b.dataset.recipe,id),'Local sample comment removed.');break;
+      case 'serving-minus':case 'serving-plus':{const c=M.cooking(state,id);if(c)op(M.setServings(state,id,c.servings+(act==='serving-plus'?1:-1)),'Sample quantities updated.');break;}
+      case 'clear-filters':filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};refresh();announce('Filters cleared.');break;
+      case 'pantry-remove':op(M.removePantry(state,id),'Owned sample ingredient removed.');break;
+      case 'missing-shop':op(M.addMissing(state,id),'List updated to cover known missing amounts; owned stock unchanged.');break;
+      case 'rank-pantry':rankPantry=true;refresh();announce('Sample recipes compared to current owned quantities.');break;
+      case 'shop-remove':op(M.removeShop(state,id),'Shopping entry removed.');break;
+      case 'finish-cook':op(M.finishCook(state,id),'Demo cook finished. Pantry unchanged.');break;
+      case 'timer-toggle':{const c=M.cooking(state,id);if(c){if(c.timer.deadline!==null)M.timerPause(c.timer);else M.timerStart(c.timer);refresh();}break;}
+      case 'timer-reset':case 'timer-preset':{const c=M.cooking(state,id);if(c){M.timerReset(c.timer,act==='timer-preset'?Number(b.dataset.seconds):30);refresh();announce('Demo timer reset.');}break;}
+      case 'remove-recipe':if(confirm('Remove this locally created fictional recipe?'))op(M.removeOwnRecipe(state,id),'Local recipe removed.');break;
+      case 'taste-skip':feedMode='latest';go('home');announce('Skipped; sample choices unchanged.');break;
+      case 'taste-clear':M.setTaste(state,{cuisines:[],styles:[],dishes:[]});refresh();announce('Example choices cleared.');break;
+    }
+  });
+  document.addEventListener('change',ev=>{
+    const el=ev.target;if(!(el instanceof HTMLInputElement||el instanceof HTMLSelectElement))return;
+    switch(el.dataset.change){
+      case 'prep':M.togglePrep(state,el.dataset.recipe,el.dataset.id);refresh();break;
+      case 'step':M.toggleStep(state,el.dataset.recipe,Number(el.dataset.id));refresh();break;
+      case 'bought':M.toggleBought(state,el.dataset.id);refresh();announce('Shopping check changed; pantry unchanged.');break;
+    }
+    if(el.id==='create-image'){
+      const im=M.images[el.value],target=document.getElementById('create-preview');if(im&&target){target.src=im.src;target.alt=im.alt;}
+    }
+    if(el.id==='insights-creator'&&M.creators[el.value]){profileCreator=el.value;refresh();document.getElementById('insights-creator')?.focus({preventScroll:true});}
+  });
+  document.addEventListener('submit',ev=>{
+    const f=ev.target;if(!(f instanceof HTMLFormElement))return;ev.preventDefault();
+    const fd=new FormData(f);
+    switch(f.id){
+      case 'filter-form':filters={term:String(fd.get('term')||''),category:String(fd.get('category')||''),cuisine:String(fd.get('cuisine')||''),limit:String(fd.get('limit')||''),difficulty:String(fd.get('difficulty')||'')};refresh();announce('Filters applied.');return;
+      case 'comment-form':if(M.addComment(state,f.dataset.recipe,fd.get('comment'))){refresh();announce('Local sample comment added.');}else announce('Use 1–240 fictional characters; up to ten local comments per recipe.');return;
+      case 'pantry-add':op(M.adjustPantry(state,fd.get('ingredient'),fd.get('amount'),'add'),'Owned amount added.');return;
+      case 'shopping-add':op(M.changeShop(state,fd.get('ingredient'),fd.get('amount'),'add'),'Shopping entry updated; pantry unchanged.');return;
+      case 'compare-form':if(M.findRecipe(state,fd.get('recipe'))&&!state.hiddenCreators.includes(M.findRecipe(state,fd.get('recipe')).creator)){pantryCompare=fd.get('recipe');refresh();announce('Original recipe quantities compared.');}return;
+      case 'create-form':{
+        const ingredients=[];for(let i=0;i<3;i++){const k=fd.get('item'+i);if(k)ingredients.push([k,fd.get('qty'+i)]);}
+        const result=M.createRecipe(state,{title:fd.get('title'),steps:fd.get('steps'),image:fd.get('image'),category:fd.get('category'),cuisine:fd.get('cuisine'),minutes:fd.get('minutes'),servings:fd.get('servings'),ingredients});
+        if(result.ok){go('recipe/'+result.id);announce('Fictional recipe created locally. Nothing published.');}else announce(result.reason);return;
+      }
+      case 'identity-form':op(M.setIdentity(state,{name:fd.get('name'),bio:fd.get('bio'),avatar:fd.get('avatar')}),'Sample profile changed locally.');return;
+      case 'taste-form':if(M.setTaste(state,{cuisines:fd.getAll('cuisines'),styles:fd.getAll('styles'),dishes:fd.getAll('dishes')})){feedMode='taste';go('home');announce('Temporary taste preview applied. Nothing saved to a real account.');}else announce('Choose up to five sample dishes and valid tastes.');return;
+    }
+    if(f.dataset.stock){const direction=ev.submitter?.value||'add';op(M.adjustPantry(state,f.dataset.stock,fd.get('amount'),direction),direction==='subtract'?'Owned amount reduced.':'Owned amount added.');}
+    else if(f.dataset.shopping){op(M.changeShop(state,f.dataset.shopping,fd.get('amount'),'set'),'Shopping quantity updated; owned stock unchanged.');}
+  });
+  document.getElementById('theme-toggle').addEventListener('click',()=>{state.theme=state.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=state.theme;const b=document.getElementById('theme-toggle');b.textContent=state.theme==='dark'?'☀':'☾';b.setAttribute('aria-label',state.theme==='dark'?'Switch to light theme':'Switch to dark theme');});
+  document.getElementById('reset-demo').addEventListener('click',()=>{
+    if(!confirm('Reset all temporary demo changes in this tab?'))return;
+    state=M.initialState();filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};feedMode='latest';pantryCompare='flatbread';rankPantry=false;profileCreator='demo-cook';scrollPositions.clear();
+    if(view==='home')refresh();else switchView('home',{animate:false});announce('Sample demo reset. No account or cloud data affected.');
+  });
+  window.addEventListener('popstate',()=>switchView(route(),{fromHistory:true}));
+  window.addEventListener('hashchange',()=>switchView(route(),{fromHistory:true}));
+  setInterval(()=>{
+    for(const [id,session] of Object.entries(state.cooks)){
+      const finished=M.timerTick(session.timer);const el=document.getElementById('timer-display');
+      if(el?.dataset.timer===id){el.textContent=formatTime(M.timerRemaining(session.timer));if(finished){refresh();announce('Demo timer finished.');}}
+    }
+  },200);
+  view=route();render();
+})();

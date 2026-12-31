@@ -1,0 +1,6 @@
+YumBam public employer demo — original assets created specifically for this sandbox.
+assets/pilau.webp: OpenAI image generation, fictional Kenyan-inspired spiced beef pilau.
+assets/jollof.webp: OpenAI image generation, fictional West African-inspired tomato rice.
+assets/flatbread.webp: OpenAI image generation, fictional herb/chickpea flatbread.
+assets/oats.webp: OpenAI image generation, fictional banana and blueberry oats.
+All four are generated illustrative food images, not camera photographs or evidence of tested recipes. No private fixture photos or third-party images included. CSS logo motif and UI icons are newly authored for the demo. No externally loaded assets.

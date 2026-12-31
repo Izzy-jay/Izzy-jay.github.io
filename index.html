@@ -619,6 +619,10 @@ footer {
 .ticker-outer.rev .ticker-item { color:var(--dim); font-size:.65rem; }
 .ticker-outer.rev .ticker-item .t-dot { color:var(--muted); }
 
+.proj-h-card .demo-link { align-self:flex-start; white-space:normal; }
+.proj-h-card .demo-link:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+.proj-h-card .demo-notice { color:#b8b8af; font-size:.78rem; line-height:1.5; }
+
 /* HORIZONTAL PROJECT SCROLL */
 .proj-h-wrap {
   overflow-x:auto; overflow-y:hidden;
@@ -1352,6 +1356,8 @@ footer {
           <h3 id="yumbam-title">YumBam</h3>
           <p class="proj-sub" style="color:#b8b8af">Food Discovery &amp; Community</p>
           <p>A food-focused community that connects recipe inspiration with ingredients already on hand, creator discovery and cooking and shopping workflows. The private demo build passed 541 unit tests, 234 hosted browser executions and 13 database suites; updates and wider testing are pending.</p>
+          <a class="btn-p demo-link" href="/demos/yumbam/" aria-label="Try Demo: YumBam interactive sandbox">Try Demo ↗</a>
+          <p class="demo-notice">Interactive sandbox with sample food and creator data; no real accounts, saved personal information or live services.</p>
           <a class="contact-li" style="color:var(--accent)" href="/case-studies/yumbam.html">Read YumBam engineering case study ↗</a>
           <div class="proj-stack" style="color:#b8b8af">Next.js · TypeScript · PostgreSQL</div>
         </article>
