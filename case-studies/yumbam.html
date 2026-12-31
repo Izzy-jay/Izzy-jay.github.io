@@ -6,7 +6,7 @@
 <title>YumBam: building a food discovery community | Israel Gachara</title>
 <meta name="description" content="A responsive food discovery and community app: product design, layered engineering, interaction quality and verified private-build testing.">
 <meta property="og:title" content="YumBam: building a food discovery community">
-<meta property="og:description" content="Core build complete; private beta and presentation demo in preparation. Photo-first recipe discovery, social features and cooking workflows.">
+<meta property="og:description" content="Core build complete; private beta preparation, updates and wider testing pending. Ingredient-aware recipe discovery, community and cooking workflows.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://izzy-jay.github.io/case-studies/yumbam.html">
 <style>
@@ -22,14 +22,14 @@
 <div class="top"><a href="/#projects">← Back to portfolio</a><span class="brand">Israel Gachara / Engineering case study</span></div>
 <p class="eyebrow">Product design · Application engineering · Quality assurance · December 2026</p>
 <h1>YumBam: building a food discovery community.</h1>
-<p class="intro">A photo-first social experience for discovering recipes, following creators, exchanging cooking ideas and moving from inspiration to preparation and ingredient shopping.</p>
+<p class="intro">A food-focused community designed to bridge discovery and cooking: find a dish, see what ingredients are already on hand, and work out what is still needed. Creator profiles, recipe discussions and shopping workflows connect inspiration to practical action.</p>
 <div class="actions"><a class="button" href="#verification">Explore test evidence ↓</a><a class="button secondary" href="#next">Readiness and next steps ↓</a></div>
 <div class="facts" aria-label="Verified private build outcomes">
-<div class="fact"><strong>446</strong><span>Unit tests passed in the synchronized private core build</span></div>
-<div class="fact"><strong>204</strong><span>Hosted browser checks passed, including repeated checks</span></div>
-<div class="fact"><strong>Private beta</strong><span>Core implementation complete; presentation demo in preparation</span></div>
+<div class="fact"><strong>541</strong><span>Unit tests passed in the verified private demo build</span></div>
+<div class="fact"><strong>234</strong><span>Hosted browser test executions in the same verified build</span></div>
+<div class="fact"><strong>13</strong><span>Database test suites passed in the same build</span></div>
 </div>
-<p class="minor">Five intentional browser-test skips are recorded separately; the counts describe test executions, not unique users or device installations. Status: not production-launched. Source repository and beta remain private.</p>
+<p class="minor">Status: <strong>Core build complete · Private beta preparation.</strong> Updates, upgrades and wider testing remain pending. All six defined verification gates passed on the private demo build; browser counts describe test executions, not unique users or device installations. Source and presentation demo remain private; this is not a production launch.</p>
 </header>
 <main id="main">
 <nav class="toc" aria-label="Case study contents">
@@ -37,7 +37,7 @@
 </nav>
 <section id="brief">
 <p class="eyebrow">01 / The brief</p><h2>Move from discovering food to making it.</h2>
-<div class="read"><p>I wanted to build a food-focused community where people can explore unfamiliar dishes, share what they cook and find ingredients rather than stopping at an attractive photograph. The experience combines recipe discovery with familiar social interactions and practical cooking and shopping tools.</p>
+<div class="read"><p>I wanted to build a food-focused community where people can explore unfamiliar dishes, share what they cook and find ingredients rather than stopping at an attractive photograph. A practical problem is deciding what to cook from ingredients already available. YumBam connects discovery, pantry-aware planning and cooking with social interactions and shopping workflows. This is intended to reduce decision friction and potentially avoid food waste; those outcomes have not yet been measured with real users.</p>
 <p>My role was to define the product goals, visual direction, architecture priorities and release gates, guide the work and review the evidence. Implementation and verification were AI-assisted; this case study does not claim that I wrote every line manually.</p></div>
 </section>
 <section id="experience">
@@ -46,7 +46,7 @@
 <div class="panel"><h3>Discovery</h3><p>Photo-first recipe cards, a featured recipe experience and categorized browsing help people find dishes. Opening a recipe connects the selected image to its detail view with a cinematic reveal.</p></div>
 <div class="panel"><h3>Community</h3><p>Creator profiles and photo posts, likes, private saves and recipe discussions bring familiar social patterns into a food-focused setting.</p></div>
 <div class="panel"><h3>Creator insights</h3><p>Insights give creators a way to understand engagement with their recipes and posts without treating fabricated metrics as evidence of traction.</p></div>
-<div class="panel"><h3>Cooking and shopping</h3><p>Cooking and ingredient-shopping workflows carry discovery toward useful actions. The project is not presented as an operational marketplace or a service supplying verified inventory.</p></div>
+<div class="panel"><h3>Cooking and shopping</h3><p>Cooking and ingredient-shopping workflows carry discovery toward useful actions, including planning around ingredients already on hand. A future connection between creators, recipes and ingredient sellers is a product hypothesis, not a validated marketplace, verified supplier catalog or commercial partnership.</p></div>
 </div>
 <p class="read">The visual direction emphasizes espresso-dark surfaces, warm burgundy and champagne-gold accents, rounded cards and restrained motion. Responsive behavior, reduced-motion support and returning from a recipe detail view to discovery were important design requirements.</p>
 </section>
@@ -56,21 +56,23 @@
 <div class="cols">
 <div class="panel"><h3>Presentation</h3><p>Responsive screens, interaction states and navigation are responsible for presenting information and outcomes.</p></div>
 <div class="panel"><h3>Application logic and contracts</h3><p>Defined inputs and outputs help keep recipe, profile, discussion and cooking actions consistent rather than placing business decisions in visual components.</p></div>
-<div class="panel"><h3>Persistence and authorization</h3><p>Access and data boundaries are tested with synthetic records. Private beta access, user-controlled actions and moderation are part of the engineering requirements.</p></div>
+<div class="panel"><h3>Persistence and authorization</h3><p>Access and data boundaries are tested with synthetic records. The private demo build verified 65 protected database tables. Private beta access, user-controlled actions and moderation are central engineering requirements. These checks do not establish complete security.</p></div>
 <div class="panel"><h3>Release quality</h3><p>Automated regression checks, browser testing and staged integration gates provide evidence before moving a candidate toward release.</p></div>
 </div>
 <div class="note"><p>Layers and automated checks reduce risk; they do not establish complete security, fault isolation or production readiness.</p></div>
 </section>
 <section id="verification">
 <p class="eyebrow">04 / Verification</p><h2>What has been demonstrated.</h2>
-<p class="read">The synchronized private core build passed the following checks. Test results are specific to that build; they do not represent a live-user rollout or a guarantee about every future change.</p>
+<p class="read">The verified private demo build passed all six defined verification gates. These results are specific to that build and use synthetic test data; they do not represent a live-user rollout or a guarantee about every future change.</p>
 <table class="table"><thead><tr><th scope="col">Verification</th><th scope="col">Outcome and scope</th></tr></thead><tbody>
-<tr><th scope="row">Unit tests</th><td><span class="status">446 passed.</span> Automated checks of application behavior.</td></tr>
-<tr><th scope="row">Hosted browser checks</th><td><span class="status">204 passed.</span> Includes repeated executions; five intentional skips. Browser testing includes responsive desktop, phone and tablet layouts.</td></tr>
+<tr><th scope="row">Unit tests</th><td><span class="status">541 passed.</span> Automated checks of application behavior.</td></tr>
+<tr><th scope="row">Hosted browser checks</th><td><span class="status">234 test executions.</span> Includes repeated checks across hosted browser workflows and responsive desktop, phone and tablet layouts.</td></tr>
+<tr><th scope="row">Database verification</th><td><span class="status">13 suites passed.</span> 65 protected tables verified in the private build.</td></tr>
+<tr><th scope="row">Presentation demo</th><td><span class="status">27 browser checks passed.</span> Separately verified demo workflows with synthetic data, not actual users.</td></tr>
 <tr><th scope="row">Interaction quality</th><td>Recipe image reveal, navigation and reverse-transition behavior were tested alongside responsive layouts and reduced motion.</td></tr>
 <tr><th scope="row">Physical devices and public use</th><td>Not verified across physical phones and tablets or real public users. The core build remains private.</td></tr>
 </tbody></table>
-<p class="minor">No performance, growth, adoption or security-certification claims are made from these test counts.</p>
+<p class="minor">No performance, growth, adoption or security-certification claims are made from these test counts. A separate optional taste-preference prototype passed 551 unit tests and all six defined gates using synthetic data; it remains a candidate, not a live feature or persisted real-user personalization.</p>
 </section>
 <section id="questions">
 <p class="eyebrow">05 / Technical Q&amp;A</p><h2>Questions a product team or recruiter might ask.</h2>
@@ -78,16 +80,16 @@
 <article><h3>Why prioritize recipe photographs?</h3><p>Food is visual, but attractive imagery must still connect to useful recipe information. The design prioritizes accurate recipe identity and meaningful transitions, rather than treating photographs as decoration.</p></article>
 <article><h3>Why use familiar social patterns?</h3><p>Profiles, likes, saves and discussions reduce the learning curve while keeping community interactions centered on recipes and cooking. The product has its own visual identity.</p></article>
 <article><h3>How do you avoid regressions as the application grows?</h3><p>Use clear boundaries, test complete user workflows as well as individual operations, check responsive and reduced-motion behavior, and require evidence from staged integration before release.</p></article>
-<article><h3>Does this mean the app is ready for production?</h3><p>No. The core implementation is complete for the current private build, with a presentation demo being prepared. A controlled private beta and further verification are the next steps, not a claim of a live public service.</p></article>
+<article><h3>Does this mean the app is ready for production?</h3><p>No. The core implementation is complete for the verified private demo build. The project is awaiting further updates, upgrades, wider testing and a controlled private beta, not claiming a live public service.</p></article>
 </div>
 </section>
 <section id="next">
 <p class="eyebrow">06 / Next steps</p><h2>Validate before expanding access.</h2>
 <div class="read"><ol>
-<li><strong>Presentation demo and private beta:</strong> verify the complete demonstration and controlled onboarding before inviting participants.</li>
+<li><strong>Presentation demo and private beta:</strong> use the verified private demo for presentations; verify controlled onboarding and planned updates before inviting participants.</li>
 <li><strong>Device and browser coverage:</strong> test representative physical phones and tablets, including varied connection speeds and accessibility settings.</li>
 <li><strong>Operational quality:</strong> verify monitoring, recovery, moderation and content quality; separately verify new features before making them available.</li>
-<li><strong>Learn from real usage:</strong> collect feedback from an authorized beta cohort and use measured findings to guide improvements rather than claiming adoption in advance.</li>
+<li><strong>Learn from real usage:</strong> collect feedback from an authorized beta cohort, test whether ingredient-aware discovery actually reduces decision friction and validate creator or ingredient-marketplace hypotheses before claiming adoption or impact.</li>
 </ol><p><strong>Takeaway:</strong> YumBam is a concrete example of product-led engineering, attention to interaction design and disciplined staged verification. The public case study describes the implemented core without exposing the private codebase or user information.</p></div>
 </section>
 </main>

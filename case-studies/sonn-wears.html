@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonn Wears: building a footwear storefront and owner workflow | Israel Gachara</title>
+<meta name="description" content="An engineering case study in responsive footwear shopping, verified catalog data, owner inventory controls, checkout boundaries and private pilot readiness.">
+<meta property="og:title" content="Sonn Wears: building a footwear storefront and owner workflow">
+<meta property="og:description" content="Core implementation complete; private owner pilot pending. A responsive footwear storefront with validated catalog and owner controls, tested with simulated payments.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://izzy-jay.github.io/case-studies/sonn-wears.html">
+<style>
+:root{color-scheme:dark;--bg:#080808;--surface:#141414;--line:#343434;--text:#efeee8;--muted:#b8b8af;--accent:#c8f547;--deep:#263512}
+*{box-sizing:border-box}html{scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 system-ui,sans-serif}a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:.2em;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:2px}header,main,footer{width:min(1080px,100% - 2.5rem);margin:auto}.skip{position:absolute;left:-999px}.skip:focus{position:static;display:inline-block;padding:1rem}.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.75rem;align-items:center;padding:1.4rem 0;border-bottom:1px solid var(--line)}.brand{letter-spacing:.12em;text-transform:uppercase;font-size:.8rem;font-weight:700;color:var(--muted)}.mono,.eyebrow{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}.eyebrow{color:var(--accent);font-weight:650;margin-top:2.6rem}h1,h2,h3{line-height:1.15;letter-spacing:-.035em}h1{font-size:clamp(2.5rem,7vw,5rem);max-width:880px;margin:.55rem 0 1.1rem}h2{font-size:clamp(1.6rem,4vw,2.5rem);margin:0 0 1.1rem}h3{font-size:1.2rem;margin:1.6rem 0 .45rem}p{margin:.6rem 0 1rem}.intro{font-size:clamp(1.1rem,2.2vw,1.35rem);max-width:760px;color:var(--muted)}.actions{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.6rem 0}.button{display:inline-block;border:1px solid var(--accent);padding:.65rem .9rem;background:var(--accent);color:#101506;border-radius:4px;font-weight:750;text-decoration:none}.button.secondary{background:transparent;color:var(--accent)}.button:hover{text-decoration:underline}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:2rem 0}.fact{border:1px solid var(--line);background:var(--surface);padding:1.15rem;border-radius:8px}.fact strong{color:var(--accent);font-size:clamp(1.7rem,4vw,2.8rem);display:block;line-height:1.15;overflow-wrap:anywhere}.fact span{display:block;color:var(--muted);margin-top:.4rem;font-size:.93rem}.note{background:#181d10;border-left:3px solid var(--accent);padding:1rem 1.2rem;margin:1.2rem 0;max-width:850px}.note p{margin:0}.toc{margin:2rem 0;border-block:1px solid var(--line);padding:1rem 0;display:flex;flex-wrap:wrap;gap:.4rem 1.3rem}.toc a{font-size:.9rem}section{border-bottom:1px solid var(--line);padding:2.4rem 0}section:last-child{border-bottom:0}.read{max-width:820px}.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}.panel{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:1.1rem 1.25rem}.panel h3{margin-top:0}.panel p:last-child{margin-bottom:0}ul,ol{padding-left:1.4rem}li{margin:.5rem 0}.flow{list-style:none;padding:0;margin:1.4rem 0;display:grid;gap:.8rem;max-width:820px}.flow li{margin:0;background:var(--surface);border:1px solid var(--line);padding:1rem 1.15rem;border-radius:6px}.flow b{color:var(--accent);display:block;margin-bottom:.2rem}.flow li:not(:last-child)::after{content:"↓";display:block;color:var(--muted);margin:1rem 0 -1.9rem;position:relative;left:50%;width:1.2rem;background:var(--bg);text-align:center;font-weight:bold}.chart{max-width:820px;margin:1.3rem 0 1.7rem;display:grid;gap:.9rem}.chart-label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.3rem}.track{height:14px;background:#242424;border-radius:4px;overflow:hidden;margin-top:.3rem}.bar{height:100%;background:#888b7c}.bar.after{width:.52%;min-width:2px;background:var(--accent)}.bar.before{width:100%}.table{width:100%;border-collapse:collapse;font-size:.95rem;margin:1.2rem 0;table-layout:fixed}.table th,.table td{padding:.8rem;border:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}.table th{background:var(--surface);color:var(--accent)}.table th:first-child{width:31%}.status{color:var(--accent);font-weight:650}.minor{color:var(--muted);font-size:.9rem}.qa{max-width:900px}.qa article{padding:1rem 0;border-bottom:1px solid var(--line)}.qa article:last-child{border:0}.qa h3{margin:.3rem 0 .55rem;font-size:1.15rem}.qa p{margin:.3rem 0 .4rem}.pill{display:inline-block;color:var(--accent);border:1px solid var(--deep);background:#171d0e;border-radius:100px;padding:.25rem .6rem;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}footer{padding:1.6rem 0 3rem;border-top:1px solid var(--line);color:var(--muted);display:flex;gap:1rem;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:680px){header,main,footer{width:calc(100% - 2rem)}.facts,.cols{grid-template-columns:1fr}.fact{padding:1rem}.table{font-size:.88rem}.table td,.table th{padding:.55rem}.toc{gap:.6rem 1rem}section{padding:1.8rem 0}.eyebrow{margin-top:2rem}}
+@media print{:root{color-scheme:light;--bg:white;--surface:#f3f3f3;--line:#aaa;--text:#111;--muted:#333;--accent:#284900;--deep:#aaa}.actions,.toc,.skip{display:none}header,main,footer{width:100%;margin:0}.note,.pill{background:#eee;color:#222}.fact,.panel,.flow li,.qa article{break-inside:avoid}h2,h3{break-after:avoid}.table tr{break-inside:avoid}a{color:#111}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to case study</a>
+<header>
+<div class="top"><a href="/#projects">← Back to portfolio</a><span class="brand">Israel Gachara / Engineering case study</span></div>
+<p class="eyebrow">E-commerce · Inventory · Security and quality assurance · December 2026</p>
+<h1>Sonn Wears: a footwear storefront and owner workflow.</h1>
+<p class="intro">A responsive online shoe-shopping experience supported by owner-facing product, price, variant and stock controls. The aim is to make browsing visually compelling while keeping what shoppers can actually buy tied to information verified by the owner.</p>
+<div class="actions"><a class="button" href="#verification">Explore test evidence ↓</a><a class="button secondary" href="#next">Readiness and next steps ↓</a></div>
+<div class="facts" aria-label="Verified private draft outcomes">
+<div class="fact"><strong>11</strong><span>Defined verification checks passed for the private draft</span></div>
+<div class="fact"><strong>557</strong><span>Source-linked shoe research references, not sellable inventory</span></div>
+<div class="fact"><strong>13</strong><span>Actual shoe photographs in the reviewed reference library</span></div>
+</div>
+<p class="minor">Status: <strong>Core build complete · Private owner pilot pending.</strong> Merchant operations, production security verification, payment integration and wider testing remain pending. The source, private demo and operating data are not public.</p>
+</header>
+<main id="main">
+<nav class="toc" aria-label="Case study contents">
+<a href="#brief">01 Brief</a><a href="#experience">02 Experience</a><a href="#architecture">03 Architecture</a><a href="#verification">04 Testing</a><a href="#questions">05 Q&amp;A</a><a href="#next">06 Before adoption</a>
+</nav>
+<section id="brief">
+<p class="eyebrow">01 / The brief</p><h2>Make shoe shopping appealing, without guessing what is for sale.</h2>
+<div class="read"><p>A footwear storefront has two different needs: shoppers want a simple, attractive way to find shoes in the right style and size, while the owner needs to control availability, variants and prices. Showing an appealing product does not make it stocked, authentic, purchasable or priced correctly.</p>
+<p>The project brings the shopping interface and owner workflows into one application with explicit boundaries between catalog research, reviewed reference photography and actual sellable inventory. I set the product requirements, design direction, architecture priorities and release gates, with AI-assisted implementation, verification and review.</p></div>
+</section>
+<section id="experience">
+<p class="eyebrow">02 / Product experience</p><h2>Keep visual polish and operational accuracy connected.</h2>
+<div class="cols">
+<div class="panel"><h3>Storefront</h3><p>Responsive premium product cards and category browsing, adapted to phone, tablet and desktop layouts. Products are presented with variant and availability information instead of relying on imagery alone.</p></div>
+<div class="panel"><h3>Owner controls</h3><p>Owner-managed prices, variants and stock with verified update and restoration workflows. Research rows are not automatically published as products or treated as stock.</p></div>
+<div class="panel"><h3>Catalog research</h3><p>A 557-reference library records source evidence for shoe models, categories and variants. The 13-photograph reference library uses actual shoe images; references without appropriate image and product evidence remain separate from sellable listings.</p></div>
+<div class="panel"><h3>Checkout</h3><p>Cart and order handling use validated item information and controlled payment states. Payment behavior has been exercised using simulations only, not completed real transactions.</p></div>
+</div>
+</section>
+<section id="architecture">
+<p class="eyebrow">03 / Engineering</p><h2>Separate browsing, business operations and storage.</h2>
+<p class="read">The application uses a modular JavaScript and Node.js stack with SQLite persistence. User-facing screens, business and validation rules, catalog management, and data access have distinct responsibilities. The design favors a manageable application with explicit contracts and controlled state transitions rather than unnecessary infrastructure.</p>
+<div class="cols">
+<div class="panel"><h3>Presentation</h3><p>Responsive pages, product cards, cart and owner controls communicate status and outcomes without supplying authority for inventory or payments.</p></div>
+<div class="panel"><h3>Business rules</h3><p>Product and variant validation, owner-controlled prices and stock, and purchase-state rules provide predictable behavior across workflows.</p></div>
+<div class="panel"><h3>Catalog boundaries</h3><p>Research references and reviewed photographs are kept apart from sellable data. Photo-admission guards and owner approval prevent arbitrary references from becoming public product stock automatically.</p></div>
+<div class="panel"><h3>Persistence and checks</h3><p>Storage and state changes are exercised against isolated test data. Tests verify controlled stock updates and restoration, price and variant behavior, and simulated payment outcomes.</p></div>
+</div>
+<div class="note"><p><strong>Important distinction:</strong> the research library is not a merchant's inventory, and a simulated payment result is not evidence of a real payment, merchant integration or commercial launch. Passing verification does not establish complete security.</p></div>
+</section>
+<section id="verification">
+<p class="eyebrow">04 / Verification</p><h2>What the private core build has demonstrated.</h2>
+<p class="read">All 11 defined verification checks passed for the tested private draft. These results are tied to that draft and test environment, not to a live merchant or actual customer transactions.</p>
+<table class="table"><thead><tr><th scope="col">Verification</th><th scope="col">Outcome and scope</th></tr></thead><tbody>
+<tr><th scope="row">Defined private checks</th><td><span class="status">11/11 passed.</span> The tested private draft passed its defined checks.</td></tr>
+<tr><th scope="row">Owner product operations</th><td>Stock restoration, owner price changes and product-variant behavior were verified in the private environment.</td></tr>
+<tr><th scope="row">Catalog and media controls</th><td>557 research-only references and 13 actual reference photographs; image-admission guards and separation from sellable inventory were verified.</td></tr>
+<tr><th scope="row">Storefront design</th><td>Responsive premium product cards and browsing were exercised in the private environment.</td></tr>
+<tr><th scope="row">Payment workflows</th><td>Simulated payments only; no completed live customer payment or merchant settlement is claimed.</td></tr>
+<tr><th scope="row">Production and physical-device readiness</th><td>Real merchant operations, production security, live payments, wider physical-device coverage and an actual owner pilot remain to be verified.</td></tr>
+</tbody></table>
+</section>
+<section id="questions">
+<p class="eyebrow">05 / Technical Q&amp;A</p><h2>Questions an employer or product team might ask.</h2>
+<div class="qa">
+<article><h3>Is the reference library actual inventory?</h3><p>No. It is research sourced to help the owner make decisions about products. Only owner-verified sellable records should represent stock, variant availability and selling prices.</p></article>
+<article><h3>Why distinguish photography from product data?</h3><p>A genuine, legally reusable photo may describe a shoe family or reference rather than the exact sellable variant. The catalog must keep those distinctions clear and require product and image confirmation before making a listing available.</p></article>
+<article><h3>How were checkout and owner operations verified?</h3><p>Private test workflows exercised price, variant, stock restoration and simulated payment states with isolated data. Owner controls and valid state transitions are important boundaries; successful simulations are not proof of live transactions.</p></article>
+<article><h3>Is it ready for a business to accept orders?</h3><p>The core implementation is complete for the tested private draft, but business adoption requires the owner to confirm the catalog, pricing and stock, select merchant, delivery and return arrangements, and verify security and payment behavior in a controlled pilot.</p></article>
+</div>
+</section>
+<section id="next">
+<p class="eyebrow">06 / Before adoption</p><h2>Finish the pilot gates before inviting customers.</h2>
+<div class="read"><ol>
+<li><strong>Owner review:</strong> confirm products, exact images, size variants, opening stock, prices and publication decisions.</li>
+<li><strong>Merchant operations:</strong> establish actual payment, delivery, order handling and return policies; test authorized merchant integration separately from simulations.</li>
+<li><strong>Reliability and production security:</strong> verify access controls, secrets, monitoring, recovery, payment and stock consistency, and production-like load; investigate failures before release.</li>
+<li><strong>User experience:</strong> complete wider device, browser, accessibility and connection-quality tests and collect feedback from a controlled owner pilot.</li>
+</ol><p><strong>Takeaway:</strong> Sonn Wears demonstrates practical e-commerce product design, catalog data discipline, owner-facing operations and staged testing. It is a privately tested project awaiting further upgrades and pilot verification, not a live public shop or commercial endorsement.</p></div>
+</section>
+</main>
+<footer><span>Israel Gachara · Public portfolio case study, December 2026</span><a href="/#projects">Back to projects ↑</a></footer>
+</body>
+</html>
