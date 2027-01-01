@@ -303,3 +303,22 @@ progress::-moz-progress-bar{background:var(--gold)}
 }
 @media(max-width:360px){.quick-card{font-size:.75rem;padding:8px}.quick-card .icon{width:19px;height:19px}.workspace{padding-inline:10px}.stock-row,.shopping-row{gap:7px}.stock-edit input,.shopping-edit input{width:72px}.panel{padding:15px}.button{padding:10px 13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.001ms!important;scroll-behavior:auto!important;transition-duration:0.001ms!important} .recipe-card:hover,.button:hover,.icon-button:hover{transform:none} ::view-transition-group(*){animation-duration:.001ms!important}}
+
+/* Local ingredient search: bounded overlay, accessible selected unit, touch and keyboard. */
+.ingredient-combo{display:grid;gap:5px;min-width:0}
+.ingredient-combo>label{font-weight:600}
+.ingredient-combo-control{position:relative;min-width:0}
+.ingredient-combo input[role="combobox"]{min-width:0;width:100%}
+.ingredient-combo input[aria-invalid="true"]{border-color:var(--danger)}
+.ingredient-combo-popup{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:12;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:0}
+.ingredient-combo-popup[hidden],.ingredient-custom-action[hidden]{display:none}
+.ingredient-combo-matches{max-height:min(224px,35vh);overflow-y:auto;overscroll-behavior:contain}
+.ingredient-combo-matches [role="option"]{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;padding:6px 10px;overflow-wrap:anywhere;border-radius:8px;cursor:pointer;color:var(--text)}
+.ingredient-combo-matches [role="option"] small{color:var(--muted);font-size:.78rem}
+.ingredient-combo-matches [role="option"][aria-selected="true"],.ingredient-combo-matches [role="option"]:hover{background:var(--panel-hi);outline:2px solid var(--focus);outline-offset:-2px}
+.ingredient-combo-status{font-size:.78rem;margin:6px 4px}
+.ingredient-custom-action{width:100%;font-size:.9rem;min-height:44px}
+.ingredient-hint,.ingredient-unit{font-size:.78rem;margin:0;overflow-wrap:anywhere}
+.ingredient-unit{color:var(--gold);font-weight:600}
+.ingredient-fields{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+@media(max-width:420px){.ingredient-fields{grid-template-columns:minmax(0,1fr)}}

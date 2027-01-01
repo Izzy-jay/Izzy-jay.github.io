@@ -15,3 +15,5 @@ All four food images are real, licensed reference photographs; credits and licen
 
 The sandbox is separate from the actual private product. No real user accounts, uploads, notifications/messages, purchases, marketplace, moderation, cloud database, automatic cooking stock debit or shopping transfer. The private project status is completed demo; updates/tests pending. No production readiness, physical-device or security-certification claim.
 
+
+Ingredient search: 820 offline catalog entries and 127 search aliases, grouped by culinary category, with up to 8 live suggestions. Type a name, partial word, group (such as meat or spice), or alias; select an explicit matching item and unit. Arrow keys, Enter, Escape, click and touch are supported; unmatched names can use the existing custom entry form. No automatic alias matching, conversions, health/allergy inference or transfers. The culinary catalog is broad but not exhaustive; custom ingredients remain local, fictional examples.

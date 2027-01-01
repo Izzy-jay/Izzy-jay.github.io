@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const MAX_Q = 1000000;
-  const items = {
+  const legacyItems = {
     rice: { name: 'Rice', unit: 'g' },
     beef: { name: 'Beef', unit: 'g' },
     tomato: { name: 'Tomato', unit: 'g' },
@@ -17,6 +17,12 @@
     oil: { name: 'Cooking oil', unit: 'ml' },
     herbs: { name: 'Herbs', unit: 'g' },
   };
+  const sourceCatalog = typeof module!=='undefined'&&module.exports ? require('./ingredient-catalog.js') : root.YumBamIngredientCatalog;
+  if(!Array.isArray(sourceCatalog))throw new Error('Ingredient catalog is unavailable');
+  const items=Object.fromEntries(sourceCatalog.map(({id,name,unit,group,aliases})=>[id,{name,unit,group,aliases}]));
+  for(const [id,legacy] of Object.entries(legacyItems)){
+    if(!items[id]||items[id].name!==legacy.name||items[id].unit!==legacy.unit)throw new Error('Legacy ingredient identity changed: '+id);
+  }
   const images = {
     pilau: { src: 'assets/pilau.webp', alt: 'Reference photograph: Kenyan pilau rice topped with beef strips and garnish' },
     jollof: { src: 'assets/jollof.webp', alt: 'Reference photograph: cooked Nigerian jollof rice' },
@@ -49,6 +55,18 @@
   const itemCatalog=s=>({...items,...s?.customItems});
   const getItem=(s,id)=>has(items,id)?items[id]:s?.customItems&&has(s.customItems,id)?s.customItems[id]:null;
   const normalizedName=x=>x.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+  const searchKey=x=>String(x??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
+  const startsWords=(text,query)=>query.split(' ').every(term=>text.split(/[^\p{L}\p{N}]+/u).some(word=>word.startsWith(term)));
+  const ingredientLimit=8;
+  function searchIngredients(s,query){
+    const q=searchKey(query).slice(0,60);
+    const rows=Object.entries(itemCatalog(s)).map(([id,v])=>{
+      const name=searchKey(v.name),aliases=(v.aliases||[]).map(searchKey),group=searchKey(v.group||'Custom');
+      const score=!q?(has(legacyItems,id)?0:100):name===q?0:aliases.includes(q)?1:name.startsWith(q)?2:startsWords(name,q)?3:aliases.some(a=>a.startsWith(q)||startsWords(a,q))?4:name.includes(q)?5:aliases.some(a=>a.includes(q))?6:group.startsWith(q)||startsWords(group,q)?7:100;
+      return {id,name:v.name,unit:v.unit,group:v.group||'Custom',score};
+    }).filter(x=>x.score<100).sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name,'en')||a.id.localeCompare(b.id,'en'));
+    return {matches:rows.slice(0,ingredientLimit).map(({score,...item})=>item),total:rows.length};
+  }
   function registerIngredient(s,name,unit){
     if(typeof name!=='string'||name.length>120||!['g','ml','each'].includes(unit))return {ok:false,reason:'Enter a valid ingredient name and unit.'};
     const clean=name.normalize('NFKC').trim().replace(/\s+/gu,' ');
@@ -222,6 +240,6 @@
   function toggleReport(s,id){
     if(!findRecipe(s,id))return false;return toggle(s.reports,id,k=>!!findRecipe(s,k));
   }
-  const api={items,itemCatalog,getItem,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,addMissing,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
+  const api={items,itemCatalog,getItem,searchIngredients,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,addMissing,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YumBamDemoModel=api;
 })(typeof window!=='undefined'?window:globalThis);
