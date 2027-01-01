@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="styles.css">
 <script src="ingredient-catalog.js" defer></script>
 <script src="model.js" defer></script>
+<script src="offline.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -26,7 +27,8 @@
 </header>
 <nav id="primary-nav" aria-label="Primary navigation"></nav>
 <div class="workspace">
-  <aside class="sandbox-banner" aria-label="Demo limitations"><span class="demo-pill">SAMPLE DATA</span><span><b>Interactive sandbox.</b> This is a separate prototype, not the live app. Changes last only in this tab; no sign-in, uploads, payments or external submissions.</span></aside>
+  <aside class="sandbox-banner" aria-label="Demo limitations"><span class="demo-pill">SAMPLE DATA</span><span><b>Interactive sandbox.</b> This is a separate prototype, not the live app. Shopping can be saved on this device; other changes last only in this tab. No sign-in, uploads, payments or external submissions.</span></aside>
+  <aside class="offline-notice" id="offline-notice" aria-label="Offline shopping status" hidden><p id="offline-shell-status" aria-live="polite">First visit requires a connection to prepare offline access.</p><p id="shopping-storage-status" aria-live="polite">Shopping storage is being checked.</p></aside>
   <div id="announcement" class="announcement" role="status" aria-live="polite"></div>
   <main id="main-content" tabindex="-1"></main>
   <footer>YumBam · fictional examples · real reference food photographs · <a href="ASSET-CREDITS.txt">Photo credits</a> · <a href="#about">Demo limitations</a></footer>

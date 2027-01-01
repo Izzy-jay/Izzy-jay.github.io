@@ -2,6 +2,11 @@
   'use strict';
   const M=window.YumBamDemoModel;
   let state=M.initialState();
+  const Offline=window.YumBamDemoOffline,storageEl=document.getElementById('shopping-storage-status');
+  const shoppingStore=Offline.createShoppingStore({M,getState:()=>state,getStorage:()=>window.localStorage,onStatus:({code,detail})=>{storageEl.dataset.status=code;storageEl.textContent=detail;}});
+  shoppingStore.init();
+  Offline.browserOfflineStatus();
+  window.addEventListener('storage',ev=>{if(ev.key===Offline.KEY||ev.key===null)shoppingStore.noticeExternal();});
   let view='home', photoId=null, noticeTimer=null, currentTransition=null, navigationEpoch=0;
   let filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};
   let feedMode='latest';
@@ -140,8 +145,8 @@
       <div class="meta-row"><span>${ico('clock')} ${r.minutes} min</span><span>${ico('users')} ${r.servings} servings</span><span>${esc(r.difficulty)}</span></div>
       <div class="card-bottom"><a href="#creator/${esc(r.creator)}">${esc(creatorName(r.creator))}</a><button class="icon-button save ${saved?'selected':''}" aria-label="${saved?'Unsave':'Save'} ${esc(r.title)}" aria-pressed="${saved}" data-act="save" data-id="${r.id}" data-key="save-${r.id}">${ico('saved')}</button></div></div></article>`;
   }
-  function cards(list,empty='No matching sample recipes. Change the filters or reset them.'){
-    return list.length?`<div class="recipe-grid">${list.map(card).join('')}</div>`:`<div class="empty-state"><h2>Nothing here yet</h2><p>${esc(empty)}</p>${link('Explore sample recipes','explore','button button-primary')}</div>`;
+  function cards(list,empty='No matching sample recipes. Change the filters or reset them.',emptyAction='Explore sample recipes',emptyRoute='explore'){
+    return list.length?`<div class="recipe-grid">${list.map(card).join('')}</div>`:`<div class="empty-state"><h2>Nothing here yet</h2><p>${esc(empty)}</p>${link(esc(emptyAction),emptyRoute,'button button-primary')}</div>`;
   }
   function home(){
     const featured=M.findRecipe(state,'pilau')||state.recipes[0];
@@ -193,17 +198,33 @@
     const ranked=rankPantry?M.rankedMatches(state):[];
     const matchRows=m=>`<div class="match-counts">${pill(m.counts.covered+' covered','good')} ${pill(m.counts.partial+' partial','warning')} ${pill(m.counts.missing+' missing','danger')} ${m.counts.unknown?pill(m.counts.unknown+' check amount','warning'):''}</div><ul class="ingredient-list">${m.lines.map(l=>`<li><span><b>${esc(l.name)}</b><small>Own ${esc(l.owned??'unknown')} ${esc(l.unit)} · need ${esc(l.needed??'unknown')} ${esc(l.unit)}</small></span><span class="status-${l.status}">${l.status==='covered'?'Covered':l.status==='unknown'?'Check amount':l.missing+' '+l.unit+' short'}</span></li>`).join('')}</ul>`;
     return `${heading('YOUR KITCHEN','My Pantry','Track only ingredients you actually own in this fictional session.',link('Shopping list '+ico('arrow'),'shopping','button button-secondary'))}
-    <div class="two-col"><section class="panel stack"><h2>Add owned ingredient</h2><form id="pantry-add" class="stack">${ingredientCombo('ingredient','Ingredient')}<label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="100"></label><p class="helper">Whole grams (g), millilitres (ml) or counts. No conversion between volume, weight and count.</p><button class="button button-primary">Add to pantry</button></form><h3>Need an ingredient not listed?</h3><form id="pantry-custom-add" class="stack"><label>Ingredient name<input name="name" maxlength="60" required placeholder="e.g. Avocado" aria-describedby="custom-name-help"></label><p class="helper" id="custom-name-help">Use any fictional ingredient name, or the exact name of an existing item. No personal details.</p><div class="two-col compact"><label>Unit<select name="unit" required><option value="g">Grams (g)</option><option value="ml">Millilitres (ml)</option><option value="each">Count (each)</option></select></label><label>Amount<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="1"></label></div><button class="button button-primary">Add ingredient</button></form></section>
+    <div class="two-col pantry-layout"><section class="panel stack"><h2>Add owned ingredient</h2><form id="pantry-add" class="stack">${ingredientCombo('ingredient','Ingredient')}<label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="100"></label><p class="helper">Whole grams (g), millilitres (ml) or counts. No conversion between volume, weight and count.</p><button class="button button-primary">Add to pantry</button></form><h3>Need an ingredient not listed?</h3><form id="pantry-custom-add" class="stack"><label>Ingredient name<input name="name" maxlength="60" required placeholder="e.g. Avocado" aria-describedby="custom-name-help"></label><p class="helper" id="custom-name-help">Use any fictional ingredient name, or the exact name of an existing item. No personal details.</p><div class="two-col compact"><label>Unit<select name="unit" required><option value="g">Grams (g)</option><option value="ml">Millilitres (ml)</option><option value="each">Count (each)</option></select></label><label>Amount<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="1"></label></div><button class="button button-primary">Add ingredient</button></form></section>
     <section class="panel stack"><div class="section-head"><h2>Owned ingredients</h2>${pill(owned.length+' items')}</div><p class="helper">Initial values are fictional. + and − change owned stock only.</p><div class="stock-list">${owned.length?owned.map(([id,amount])=>`<div class="stock-row"><div><strong>${esc(M.getItem(state,id).name)}</strong><small>${amount.toLocaleString('en-US')} ${M.getItem(state,id).unit} owned</small></div><form class="stock-edit" data-stock="${id}"><label class="sr-only" for="stock-${id}">Adjustment amount for ${esc(M.getItem(state,id).name)}</label><input id="stock-${id}" type="number" min="1" max="1000000" step="1" name="amount" inputmode="numeric" value="100" required><button type="submit" class="icon-button" value="add" aria-label="Add amount for ${esc(M.getItem(state,id).name)}">+</button><button type="submit" class="icon-button" value="subtract" aria-label="Use amount for ${esc(M.getItem(state,id).name)}">−</button></form>${makeButton('Remove','pantry-remove',id,'text-button',`aria-label="Remove ${esc(M.getItem(state,id).name)} from pantry"`)}</div>`).join(''):'<p>No owned sample ingredients yet.</p>'}</div></section></div>
     <section class="panel stack"><div class="section-head"><h2>Compare with a recipe</h2>${pill('Inventory only')}</div><div class="callout">This compares the original sample quantities against owned stock. It does not establish eligibility or safety, and never changes any personal dietary preferences.</div><form id="compare-form" class="inline-form"><label>Sample recipe<select name="recipe" aria-label="Sample recipe">${visible.map(x=>`<option value="${x.id}" ${x.id===pantryCompare?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label><button class="button button-primary">Compare amounts</button></form>${match?`<h3>${esc(match.recipe.title)} · ${match.recipe.servings} original servings</h3>${matchRows(match)}${makeButton('Add known missing amounts to shopping','missing-shop',match.recipe.id,'button button-secondary')}${link('Open sample recipe','recipe/'+match.recipe.id,'text-link')}`:''}</section>
     <section class="panel stack"><div class="section-head"><div><h2>Recipe amount matches</h2><p class="helper">Ranked by comparable owned quantities, not dietary suitability.</p></div>${makeButton(rankPantry?'Refresh matches':'Compare all sample recipes','rank-pantry','','button button-primary')}</div>
     ${rankPantry?ranked.length?`<div class="match-grid">${ranked.map(m=>`<article class="mini-match"><img src="${M.images[m.recipe.image].src}" alt="${esc(M.images[m.recipe.image].alt)}"><div><h3>${esc(m.recipe.title)}</h3>${matchRows(m)}${link('View recipe','recipe/'+m.recipe.id,'button button-secondary')}</div></article>`).join('')}</div>`:'<p>No sample recipe has a known covered or partial amount yet.</p>':'<p>Compare your current owned stock to see partial recipe ideas.</p>'}</section>`;
   }
   function shopping(){
-    const rows=Object.entries(state.shopping);
-    return `${heading('PLAN YOUR NEXT COOK','Shopping list','A local sample list, independent of your owned pantry.',link('My Pantry '+ico('arrow'),'pantry','button button-secondary'))}
-    <div class="two-col"><section class="panel stack"><h2>Add or update an item</h2><form id="shopping-add" class="stack">${ingredientCombo('ingredient','Ingredient')}<label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="100" required></label><button class="button button-primary">Add to shopping list</button></form><h3>Need an ingredient not listed?</h3><form id="shopping-custom-add" class="stack"><label>Ingredient name<input name="name" maxlength="60" required placeholder="e.g. Sukuma wiki"></label><div class="two-col compact"><label>Unit<select name="unit" required><option value="g">Grams (g)</option><option value="ml">Millilitres (ml)</option><option value="each">Count (each)</option></select></label><label>Amount<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="1"></label></div><button class="button button-primary">Add custom shopping ingredient</button></form><p class="helper">Checking an item does not transfer it into pantry stock. ${moneyNone}</p></section>
-    <section class="panel stack"><div class="section-head"><h2>Items</h2>${pill(rows.filter(([,x])=>x.checked).length+' of '+rows.length+' checked')}</div><div class="stock-list">${rows.length?rows.map(([id,row])=>`<div class="shopping-row"><label class="check-row"><input type="checkbox" data-change="bought" data-id="${id}" data-key="bought-${id}" ${row.checked?'checked':''}><span class="${row.checked?'crossed':''}"><b>${esc(M.getItem(state,id).name)}</b><small>${row.amount} ${M.getItem(state,id).unit}</small></span></label><form class="shopping-edit" data-shopping="${id}"><label class="sr-only" for="shop-${id}">Quantity for ${esc(M.getItem(state,id).name)}</label><input type="number" name="amount" id="shop-${id}" min="1" max="1000000" step="1" value="${row.amount}" required><button class="button button-quiet" type="submit">Update</button></form>${makeButton('Remove','shop-remove',id,'text-button',`aria-label="Remove ${esc(M.getItem(state,id).name)} from shopping list"`)}</div>`).join(''):'<p>Your sample shopping list is empty.</p>'}</div></section></div>`;
+    const rows=Object.entries(state.shopping),checked=rows.filter(([,x])=>x.checked).length;
+    const shoppingRow=([id,row])=>{
+      const item=M.getItem(state,id),name=esc(item.name),unit=esc(item.unit),step=M.shoppingStep(state,id);
+      return `<div class="shopping-row${row.checked?' shopping-row-checked':''}">
+        <label class="check-row"><input type="checkbox" data-change="bought" data-id="${id}" data-key="bought-${id}" ${row.checked?'checked':''}><span class="${row.checked?'crossed':''}"><b>${name}</b><small>${row.amount} ${unit}</small></span></label>
+        <div class="shopping-actions"><form class="shopping-edit" data-shopping="${id}">
+          ${makeButton('−','shop-decrease',id,'icon-button',`aria-label="Decrease quantity for ${name}" title="Decrease by up to ${step} ${unit}" ${row.amount<=1?'disabled':''}`)}
+          <label class="sr-only" for="shop-${id}">Quantity for ${name}</label><input id="shop-${id}" data-key="shop-amount-${id}" type="number" inputmode="numeric" name="amount" min="1" max="1000000" step="1" value="${row.amount}" required>
+          ${makeButton('+','shop-increase',id,'icon-button',`aria-label="Increase quantity for ${name}" title="Increase by up to ${step} ${unit}" ${row.amount>=1000000?'disabled':''}`)}
+          <button class="button button-quiet" type="submit" data-key="shop-update-${id}">Update</button>
+        </form>${makeButton('Remove','shop-remove',id,'text-button',`aria-label="Remove ${name} from shopping list"`)}</div>
+      </div>`;
+    };
+    return `${heading('PLAN YOUR NEXT COOK','Shopping list','Build a list of what you need, independent of your owned pantry. Prepare offline access on your first connected visit. Only shopping items are saved on this device.',link('My Pantry '+ico('arrow'),'pantry','button button-secondary'))}
+    <div class="two-col shopping-layout">
+      <section class="panel stack shopping-list-panel"><div class="section-head"><h2>Items</h2>${pill(checked+' of '+rows.length+' checked')}</div>
+        <p class="helper">Tap an item to check it off. Use + or − to adjust by 1 count or up to 50 g/ml, or type an exact whole amount and Update. Changing a quantity unchecks that item; remove it to delete it.</p>
+        <div class="stock-list">${rows.length?rows.map(shoppingRow).join(''):'<p>Your sample shopping list is empty. Add an ingredient to get started.</p>'}</div>
+      </section>
+    <section class="panel stack shopping-add-panel"><h2>Add or update an item</h2><form id="shopping-add" class="stack">${ingredientCombo('ingredient','Ingredient')}<label>Amount (listed unit)<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" value="100" required></label><button class="button button-primary">Add to shopping list</button></form><h3>Need an ingredient not listed?</h3><form id="shopping-custom-add" class="stack"><label>Ingredient name<input name="name" maxlength="60" required placeholder="e.g. Sukuma wiki"></label><div class="two-col compact"><label>Unit<select name="unit" required><option value="g">Grams (g)</option><option value="ml">Millilitres (ml)</option><option value="each">Count (each)</option></select></label><label>Amount<input name="amount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required value="1"></label></div><button class="button button-primary">Add custom shopping ingredient</button></form><p class="helper">Checking an item does not transfer it into pantry stock. ${moneyNone}</p></section></div>`;
   }
   function create(){
     return `${heading('CREATE A SAMPLE POST','Share a recipe concept','Choose one real reference photograph and complete a fictional recipe. This is a local preview, not a user upload or public post.')}
@@ -221,7 +242,7 @@
     return `${heading('YOUR SAMPLE ACCOUNT','Your profile','A fictional profile and a calculated sample creator dashboard. No real account exists.',link('Create a recipe','create','button button-primary'))}
     <div class="two-col"><section class="panel stack"><div class="creator-line"><span class="avatar avatar-large">${esc(avatarSymbol('demo-cook'))}</span><div><h2>${esc(state.identity.name)}</h2><p>${esc(c.handle)}</p><p class="helper">${esc(state.identity.bio)}</p></div></div><div class="metrics"><div><span>Recipes created</span><strong>${M.insights(state,'demo-cook').recipes}</strong></div><div><span>Saved sample recipes</span><strong>${state.saves.length}</strong></div><div><span>Following</span><strong>${state.follows.length}</strong></div></div><div class="actions">${link('Saved recipes','saved','button button-secondary')}${link('Optional taste prototype','preferences','button button-secondary')}${link('My Pantry','pantry','button button-secondary')}</div></section>
     <section class="panel stack"><div class="section-head"><h2>Creator insights</h2>${pill('SAMPLE METRICS')}</div><label>Choose fictional creator<select id="insights-creator" aria-label="Choose fictional creator">${Object.entries(M.creators).map(([id,x])=>`<option value="${id}" ${profileCreator===id?'selected':''}>${esc(creatorName(id))}</option>`).join('')}</select></label><p class="helper">Calculated from fictional recipe records and your local likes. No tracking, page views or real audience data.</p><div class="metrics"><div><span>Current sample likes</span><strong>${stats.totalLikes}</strong></div><div><span>Photo recipe count</span><strong>${stats.recipes}</strong></div><div><span>Recipes liked</span><strong>${stats.likedRecipes}</strong></div></div><h3>${esc(creatorName(profileCreator))} · cuisine likes</h3>${Object.keys(stats.byCuisine).length?Object.entries(stats.byCuisine).map(([k,n])=>`<div class="bar-row"><label>${esc(k)} · ${n}</label><progress max="${max}" value="${n}">${n}</progress></div>`).join(''):'<p>No sample likes yet.</p>'}<h3>Most liked sample recipes</h3>${stats.rows.length?`<ol class="ranking">${stats.rows.map(x=>`<li><a href="#recipe/${x.recipe.id}">${esc(x.recipe.title)}</a><span>${x.likes} likes</span></li>`).join('')}</ol>`:'<p>Nothing to rank yet.</p>'}</section></div>
-    <section class="section"><div class="section-head"><h2>Your local sample recipes</h2>${pill(M.insights(state,'demo-cook').recipes+' created')}</div>${cards(state.recipes.filter(r=>r.creator==='demo-cook'),'Create a sample post to see it here.')}
+    <section class="section"><div class="section-head"><h2>Your local sample recipes</h2>${pill(M.insights(state,'demo-cook').recipes+' created')}</div>${cards(state.recipes.filter(r=>r.creator==='demo-cook'),'Create a sample post to see it here.','Create a sample recipe','create')}
     ${state.recipes.filter(r=>r.creator==='demo-cook').map(r=>`<div class="actions own-actions">${makeButton('Remove local recipe: '+esc(r.title),'remove-recipe',r.id,'button button-quiet')}</div>`).join('')}</section>
     <section class="panel stack"><h2>Edit sample identity</h2><p class="helper">Presets only. This demonstrates profile changes without personal data or actual photo uploads.</p><form id="identity-form" class="stack"><div class="two-col compact"><label>Sample display name<select name="name" aria-label="Sample display name">${opts(['Demo Cook','Demo Kitchen','Sample Chef'],state.identity.name)}</select></label><label>Sample avatar<select name="avatar" aria-label="Sample avatar"><option value="none" ${state.identity.avatar==='none'?'selected':''}>Initials / remove sample avatar</option><option value="sun" ${state.identity.avatar==='sun'?'selected':''}>Sun</option><option value="leaf" ${state.identity.avatar==='leaf'?'selected':''}>Leaf</option><option value="bowl" ${state.identity.avatar==='bowl'?'selected':''}>Bowl</option></select></label></div><label>Sample bio<select name="bio" aria-label="Sample bio">${opts(['Local fictional cooking profile.','Exploring sample comfort foods.','Discovering fictional dishes.'],state.identity.bio)}</select></label><button class="button button-primary">Apply local profile changes</button></form></section>
     <section class="panel stack"><h2>Local demo controls</h2><p class="helper">Hiding creators and sample review flags affect this tab only. They are not submissions or moderation decisions.</p><h3>Hidden fictional creators</h3>${state.hiddenCreators.length?state.hiddenCreators.map(id=>`<div class="follow-row"><span>${esc(creatorName(id))}</span>${makeButton('Show again','unhide',id)}</div>`).join(''):'<p>None hidden.</p>'}<h3>Sample review flags</h3>${state.reports.length?state.reports.map(id=>`<div class="follow-row"><span>${esc(M.findRecipe(state,id)?.title||'Sample recipe')}</span>${makeButton('Remove flag','report',id)}</div>`).join(''):'<p>No sample review flags.</p>'}</section>
@@ -231,7 +252,7 @@
     return `${heading('PRIVATE IN-TAB COLLECTION','Saved recipes','Sample bookmarks live only in this tab.')}${cards(M.discovery(state,{saved:true}),'Save a sample recipe to build your collection.')}`;
   }
   function preferences(){
-    function group(name,title,values,chosen){return `<fieldset class="taste-group"><legend>${esc(title)}</legend><div class="option-grid">${values.map(([v,l])=>`<label class="taste-option"><input type="checkbox" name="${name}" value="${esc(v)}" ${chosen.includes(v)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;}
+    function group(name,title,values,chosen){return `<fieldset class="taste-group"><legend>${esc(title)}</legend><div class="option-grid${values.length===4?' option-grid-four':''}">${values.map(([v,l])=>`<label class="taste-option"><input type="checkbox" name="${name}" value="${esc(v)}" ${chosen.includes(v)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;}
     return `${heading('OPTIONAL · UNSHIPPED PROTOTYPE','What do you love to eat?','Try illustrative positive food likes. Skip or clear at any time. This is a separate demo concept, not part of the approved release.')}
     <section class="panel stack"><div class="callout"><strong>Ordinary tastes only.</strong> No health, medical, religious or exclusion data is requested. The preview is temporary; it ranks only the fictional sample feed and never establishes food suitability.</div>
     <form id="taste-form" class="stack">${group('cuisines','Cuisines you enjoy',M.cuisines.map(x=>[x,x]),state.taste.cuisines)}${group('dishes','Favorite sample dishes',state.recipes.slice(0,5).map(r=>[r.id,r.title]),state.taste.dishes)}${group('styles','Food styles you enjoy',['Plant-forward dishes','Meat dishes','Sweet treats','Comfort food'].map(x=>[x,x]),state.taste.styles)}
@@ -239,22 +260,23 @@
   }
   function about(){
     return `${heading('EMPLOYER PRESENTATION','About this sandbox','This is a newly authored public demonstration, not source code or a live deployment of the private YumBam application.')}
-    <section class="panel stack"><h2>What you can try</h2><ul class="feature-list"><li>Photo-first discovery, combined filters, opening recipes and creator galleries.</li><li>Local likes, bookmarks, following and sample discussions.</li><li>Ingredient/step checklists, serving adjustment and a running demo timer.</li><li>Local sample recipe creation with a preloaded reference photograph.</li><li>Search an 820-item offline culinary catalog or add a local custom ingredient; manual pantry stock, inventory-only match and shopping list edits.</li><li>Calculated fictional creator metrics and optional unshipped taste concept.</li></ul><h2>What is not connected</h2><p>No real accounts, backend, admissions, actual uploads, messaging, notifications, payments, merchant inventory, marketplace, actual moderation, health screening, automatic stock deductions, real shopping transfer, or public recipe publication. No claims of privacy or security certification, actual users, physical device testing or production readiness. Sample content is not culinary advice.</p><p><b>Reset Demo</b> clears everything you have changed; refreshing also resets all in-memory state. No user information is stored or sent.</p><h2>Food photographs</h2><p>Four real, licensed camera photographs show the named dishes as reference servings; accompaniments and toppings may differ from the fictional recipes. Photos do not prove ingredients, allergy status or cooking results. Created sample recipes use a preloaded reference photograph, not an image of your own dish. <a href="ASSET-CREDITS.txt">Photo credits, sources and licenses</a>.</p>${link('Return to home','home','button button-primary')}</section>`;
+    <section class="panel stack"><h2>What you can try</h2><ul class="feature-list"><li>Photo-first discovery, combined filters, opening recipes and creator galleries.</li><li>Local likes, bookmarks, following and sample discussions.</li><li>Ingredient/step checklists, serving adjustment and a running demo timer.</li><li>Local sample recipe creation with a preloaded reference photograph.</li><li>Search an 820-item offline culinary catalog or add a local custom ingredient; manual pantry stock, inventory-only match and shopping list edits.</li><li>Calculated fictional creator metrics and optional unshipped taste concept.</li></ul><h2>What is not connected</h2><p>No real accounts, backend, admissions, actual uploads, messaging, notifications, payments, merchant inventory, marketplace, actual moderation, health screening, automatic stock deductions, real shopping transfer, or public recipe publication. No claims of privacy or security certification, actual users, physical device testing or production readiness. Sample content is not culinary advice.</p><p><b>Reset Demo</b> clears temporary changes and requests removal of this demo’s stored shopping list. Shopping items and their referenced custom ingredients can persist on this device; refreshing resets other in-memory state. No account or personal information is collected or sent. Offline access requires one successful connected visit; your device may clear stored assets.</p><h2>Food photographs</h2><p>Four real, licensed camera photographs show the named dishes as reference servings; accompaniments and toppings may differ from the fictional recipes. Photos do not prove ingredients, allergy status or cooking results. Created sample recipes use a preloaded reference photograph, not an image of your own dish. <a href="ASSET-CREDITS.txt">Photo credits, sources and licenses</a>.</p>${link('Return to home','home','button button-primary')}</section>`;
   }
   function notFound(){return `<div class="empty-state"><h1>Sample not found</h1><p>This fictional item is not available in the current session.</p>${link('Explore sample recipes','explore','button button-primary')}</div>`;}
   function render(){
-    renderNav();const [path,id]=view.split('/');
+    renderNav();const [path,id]=view.split('/');document.getElementById('offline-notice').hidden=path!=='shopping';
     const pages={home,explore,create,saved,profile,pantry,shopping,preferences,about,recipe:()=>recipe(id),cook:()=>cookView(id),creator:()=>creator(id)};
     main.innerHTML=(pages[path]||home)();
+    if(shoppingBusy)applyShoppingBusy();
     document.documentElement.dataset.theme=state.theme;
     const theme=document.getElementById('theme-toggle');theme.textContent=state.theme==='dark'?'☀':'☾';theme.setAttribute('aria-label',state.theme==='dark'?'Switch to light theme':'Switch to dark theme');
     document.title='YumBam | '+ (path==='recipe'?M.findRecipe(state,id)?.title||'Recipe':path[0].toUpperCase()+path.slice(1))+' · Employer demo';
   }
-  function refresh(){
+  function refresh(focusOverride=null){
     const previously=document.activeElement;
-    const key=previously?.getAttribute?.('data-key');const anchor=previously?.getAttribute?.('href');const current=window.scrollY;
+    const key=focusOverride?.key??previously?.getAttribute?.('data-key');const anchor=focusOverride?.anchor??previously?.getAttribute?.('href');const current=window.scrollY;
     render();window.scrollTo(0,current);
-    if(key){const el=Array.from(document.querySelectorAll('[data-key]')).find(x=>x.getAttribute('data-key')===key);el?.focus({preventScroll:true});}
+    if(key){const el=Array.from(document.querySelectorAll('[data-key]')).find(x=>x.getAttribute('data-key')===key);(el?.disabled&&el.closest('.shopping-row')?el.closest('.shopping-row').querySelector('input[name=amount]'):el)?.focus({preventScroll:true});}
     else if(anchor){const el=Array.from(document.querySelectorAll('a[href]')).find(x=>x.getAttribute('href')===anchor);el?.focus({preventScroll:true});}
   }
   function clearTransition(){
@@ -305,6 +327,56 @@
   }
   const go=next=>switchView(next);
   function op(result,success){if(result===true||result?.ok){announce(success);refresh();return true;}announce(result?.reason||'That sample action could not be completed.');return false;}
+  let shoppingBusy=false,shoppingLockedControls=null;
+  const shoppingLockSelector='[data-act="missing-shop"]:not(:disabled),#reset-demo:not(:disabled),#shopping-add input:not(:disabled),#shopping-add button:not(:disabled),#shopping-custom-add input:not(:disabled),#shopping-custom-add select:not(:disabled),#shopping-custom-add button:not(:disabled),.shopping-list-panel input:not(:disabled),.shopping-list-panel button:not(:disabled)';
+  function applyShoppingBusy(){
+    if(!shoppingBusy||!shoppingLockedControls)return;
+    if(view==='shopping')main.setAttribute('aria-busy','true');else main.removeAttribute('aria-busy');
+    // A view can be replaced by navigation while a browser lock is queued.
+    // Every newly-rendered shopping control inherits the same short lock.
+    document.querySelectorAll(shoppingLockSelector).forEach(control=>{shoppingLockedControls.add(control);control.disabled=true;});
+  }
+  function withShoppingLock(operation){
+    if(shoppingBusy){announce('A shopping update is already in progress.');return;}
+    shoppingBusy=true;shoppingLockedControls=new Set();
+    const controls=shoppingLockedControls,originalFocus=document.activeElement,originView=view,originEpoch=navigationEpoch;
+    const focus={key:originalFocus?.getAttribute?.('data-key'),anchor:originalFocus?.getAttribute?.('href')};
+    const previousStatus={code:storageEl.dataset.status,text:storageEl.textContent};
+    storageEl.dataset.status='pending';storageEl.textContent='Updating shopping list…';
+    applyShoppingBusy();
+    let unlocked=false;
+    function unlock(){
+      if(unlocked)return;unlocked=true;
+      controls.forEach(control=>{control.disabled=false;});
+      main.removeAttribute('aria-busy');shoppingBusy=false;shoppingLockedControls=null;
+      if(storageEl.dataset.status==='pending'){storageEl.dataset.status=previousStatus.code||'ready';storageEl.textContent=previousStatus.text;}
+      if(navigationEpoch===originEpoch&&view===originView&&originalFocus?.isConnected&&document.activeElement===document.body)originalFocus.focus({preventScroll:true});
+    }
+    function run(){let finish;try{finish=operation({focus,originView,originEpoch});}finally{unlock();}finish?.();}
+    if(navigator.locks?.request){
+      navigator.locks.request(Offline.LOCK,run).catch(()=>{unlock();announce('Shopping action could not be completed. Please try again.');});
+      return;
+    }
+    try{run();}catch{announce('Shopping action could not be completed. Please try again.');}
+  }
+  function shoppingOp(operation,success){
+    withShoppingLock(({focus,originView,originEpoch})=>{
+      const finished=message=>()=>{
+        // Only Shopping displays shopping rows. Do not replace an unrelated
+        // recipe draft if the user navigated while a write was waiting.
+        if(view==='shopping')refresh(view===originView&&navigationEpoch===originEpoch?focus:null);
+        announce(message);
+      };
+      const permit=shoppingStore.before();
+      if(!permit.ok)return finished(permit.reason);
+      const result=operation();
+      if(result===true||result?.ok){
+        const saved=shoppingStore.after(permit);
+        return finished(success+(saved?'':' Not confirmed saved on this device.'));
+      }
+      return finished(result?.reason||'That shopping action could not be completed.');
+    });
+  }
   document.addEventListener('click',ev=>{
     const a=ev.target.closest('a[href^="#"]');if(a){
       const href=a.getAttribute('href').slice(1);if(href==='main-content'){ev.preventDefault();main.focus({preventScroll:true});main.scrollIntoView({block:'start'});return;}
@@ -326,9 +398,10 @@
       case 'serving-minus':case 'serving-plus':{const c=M.cooking(state,id);if(c)op(M.setServings(state,id,c.servings+(act==='serving-plus'?1:-1)),'Sample quantities updated.');break;}
       case 'clear-filters':filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};refresh();announce('Filters cleared.');break;
       case 'pantry-remove':op(M.removePantry(state,id),'Owned sample ingredient removed.');break;
-      case 'missing-shop':op(M.addMissing(state,id),'List updated to cover known missing amounts; owned stock unchanged.');break;
+      case 'missing-shop':shoppingOp(()=>M.addMissing(state,id),'List updated to cover known missing amounts; owned stock unchanged.');break;
       case 'rank-pantry':rankPantry=true;refresh();announce('Sample recipes compared to current owned quantities.');break;
-      case 'shop-remove':op(M.removeShop(state,id),'Shopping entry removed.');break;
+      case 'shop-increase':case 'shop-decrease':shoppingOp(()=>M.adjustShopQuantity(state,id,act==='shop-increase'?'increase':'decrease'),'Shopping quantity updated; owned stock unchanged.');break;
+      case 'shop-remove':shoppingOp(()=>M.removeShop(state,id),'Shopping entry removed.');break;
       case 'finish-cook':op(M.finishCook(state,id),'Demo cook finished. Pantry unchanged.');break;
       case 'timer-toggle':{const c=M.cooking(state,id);if(c){if(c.timer.deadline!==null)M.timerPause(c.timer);else M.timerStart(c.timer);refresh();}break;}
       case 'timer-reset':case 'timer-preset':{const c=M.cooking(state,id);if(c){M.timerReset(c.timer,act==='timer-preset'?Number(b.dataset.seconds):30);refresh();announce('Demo timer reset.');}break;}
@@ -342,7 +415,7 @@
     switch(el.dataset.change){
       case 'prep':M.togglePrep(state,el.dataset.recipe,el.dataset.id);refresh();break;
       case 'step':M.toggleStep(state,el.dataset.recipe,Number(el.dataset.id));refresh();break;
-      case 'bought':M.toggleBought(state,el.dataset.id);refresh();announce('Shopping check changed; pantry unchanged.');break;
+      case 'bought':{const id=el.dataset.id,checked=el.checked;shoppingOp(()=>M.setBought(state,id,checked),'Shopping check changed; pantry unchanged.');}break;
     }
     if(el.id==='create-image'){
       const im=M.images[el.value],target=document.getElementById('create-preview');if(im&&target){target.src=im.src;target.alt=im.alt;}
@@ -358,9 +431,9 @@
       case 'comment-form':if(M.addComment(state,f.dataset.recipe,fd.get('comment'))){refresh();announce('Local sample comment added.');}else announce('Use 1–240 fictional characters; up to ten local comments per recipe.');return;
       case 'pantry-custom-add':op(M.addCustomPantry(state,fd.get('name'),fd.get('unit'),fd.get('amount')),'Owned ingredient added.');return;
       case 'pantry-add':op(M.adjustPantry(state,fd.get('ingredient'),fd.get('amount'),'add'),'Owned amount added.');return;
-      case 'shopping-custom-add':op(M.addCustomShop(state,fd.get('name'),fd.get('unit'),fd.get('amount')),'Shopping entry updated; pantry unchanged.');return;
+      case 'shopping-custom-add':shoppingOp(()=>M.addCustomShop(state,fd.get('name'),fd.get('unit'),fd.get('amount')),'Shopping entry updated; pantry unchanged.');return;
       case 'create-ingredient':{const result=M.registerIngredient(state,fd.get('name'),fd.get('unit'));if(!result.ok){announce(result.reason);return;}const target=pendingCustomRecipeCombo&&Array.from(document.querySelectorAll('[data-ingredient-combo]')).find(c=>c.dataset.ingredientCombo===pendingCustomRecipeCombo);if(target)selectIngredient(target,result.id,{focus:false});pendingCustomRecipeCombo=null;f.reset();announce('Ingredient option added; pantry and shopping unchanged.');return;}
-      case 'shopping-add':op(M.changeShop(state,fd.get('ingredient'),fd.get('amount'),'add'),'Shopping entry updated; pantry unchanged.');return;
+      case 'shopping-add':shoppingOp(()=>M.changeShop(state,fd.get('ingredient'),fd.get('amount'),'add'),'Shopping entry updated; pantry unchanged.');return;
       case 'compare-form':if(M.findRecipe(state,fd.get('recipe'))&&!state.hiddenCreators.includes(M.findRecipe(state,fd.get('recipe')).creator)){pantryCompare=fd.get('recipe');refresh();announce('Original recipe quantities compared.');}return;
       case 'create-form':{
         const ingredients=[];for(let i=0;i<3;i++){const k=fd.get('item'+i);if(k)ingredients.push([k,fd.get('qty'+i)]);}
@@ -371,13 +444,16 @@
       case 'taste-form':if(M.setTaste(state,{cuisines:fd.getAll('cuisines'),styles:fd.getAll('styles'),dishes:fd.getAll('dishes')})){feedMode='taste';go('home');announce('Temporary taste preview applied. Nothing saved to a real account.');}else announce('Choose up to five sample dishes and valid tastes.');return;
     }
     if(f.dataset.stock){const direction=ev.submitter?.value||'add';op(M.adjustPantry(state,f.dataset.stock,fd.get('amount'),direction),direction==='subtract'?'Owned amount reduced.':'Owned amount added.');}
-    else if(f.dataset.shopping){op(M.changeShop(state,f.dataset.shopping,fd.get('amount'),'set'),'Shopping quantity updated; owned stock unchanged.');}
+    else if(f.dataset.shopping){shoppingOp(()=>M.changeShop(state,f.dataset.shopping,fd.get('amount'),'set'),'Shopping quantity updated; owned stock unchanged.');}
   });
   document.getElementById('theme-toggle').addEventListener('click',()=>{state.theme=state.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=state.theme;const b=document.getElementById('theme-toggle');b.textContent=state.theme==='dark'?'☀':'☾';b.setAttribute('aria-label',state.theme==='dark'?'Switch to light theme':'Switch to dark theme');});
   document.getElementById('reset-demo').addEventListener('click',()=>{
-    if(!confirm('Reset all temporary demo changes in this tab?'))return;
-    state=M.initialState();filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};feedMode='latest';pantryCompare='flatbread';rankPantry=false;profileCreator='demo-cook';scrollPositions.clear();
-    if(view==='home')refresh();else switchView('home',{animate:false});announce('Sample demo reset. No account or cloud data affected.');
+    if(!confirm('Reset temporary demo changes and clear saved shopping data on this device?'))return;
+    withShoppingLock(()=>{
+      const cleared=shoppingStore.clear();
+      state=M.initialState();filters={term:'',category:'',cuisine:'',limit:'',difficulty:'',taste:false};feedMode='latest';pantryCompare='flatbread';rankPantry=false;profileCreator='demo-cook';scrollPositions.clear();
+      return ()=>{if(view==='home')refresh();else switchView('home',{animate:false});announce(cleared?'Sample demo reset and saved shopping data cleared. No account or cloud data affected.':'Sample demo reset in this tab. Saved shopping data could not be confirmed cleared.');};
+    });
   });
   window.addEventListener('popstate',()=>switchView(route(),{fromHistory:true}));
   window.addEventListener('hashchange',()=>switchView(route(),{fromHistory:true}));

@@ -161,6 +161,19 @@
     if(amount>MAX_Q)return {ok:false,reason:'Demo quantity limit exceeded.'};
     s.shopping[id]={amount,checked:prev&&prev.amount===amount?prev.checked:false};return {ok:true,amount};
   }
+  // The list uses whole grams/millilitres/counts, not unit conversions.
+  function shoppingStep(s,id){
+    const item=getItem(s,id);
+    return item?(item.unit==='each'?1:50):null;
+  }
+  function adjustShopQuantity(s,id,direction){
+    const step=shoppingStep(s,id);
+    if(step===null||!has(s.shopping,id)||!['increase','decrease'].includes(direction))return {ok:false,reason:'Select a shopping item and adjustment.'};
+    const old=s.shopping[id].amount;
+    if(!Number.isInteger(old)||old<1||old>MAX_Q)return {ok:false,reason:'Enter a valid whole quantity.'};
+    const amount=direction==='increase'?Math.min(MAX_Q,old+step):Math.max(1,old-step);
+    return changeShop(s,id,amount,'set');
+  }
   function addMissing(s,id){
     const recipe=findRecipe(s,id); if(!recipe||s.hiddenCreators.includes(recipe.creator))return false;
     for(const l of matchRecipe(s,recipe).lines){
@@ -168,7 +181,8 @@
     }
     return true;
   }
-  function toggleBought(s,id){if(!has(s.shopping,id))return false;s.shopping[id].checked=!s.shopping[id].checked;return true;}
+  function setBought(s,id,checked){if(!has(s.shopping,id)||typeof checked!=='boolean')return false;s.shopping[id].checked=checked;return true;}
+  function toggleBought(s,id){if(!has(s.shopping,id))return false;return setBought(s,id,!s.shopping[id].checked);}
   function removeShop(s,id){if(!has(s.shopping,id))return false;delete s.shopping[id];return true;}
   function cooking(s,id){
     const r=findRecipe(s,id);if(!r)return null;
@@ -240,6 +254,6 @@
   function toggleReport(s,id){
     if(!findRecipe(s,id))return false;return toggle(s.reports,id,k=>!!findRecipe(s,k));
   }
-  const api={items,itemCatalog,getItem,searchIngredients,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,addMissing,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
+  const api={items,itemCatalog,getItem,searchIngredients,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,shoppingStep,adjustShopQuantity,addMissing,setBought,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YumBamDemoModel=api;
 })(typeof window!=='undefined'?window:globalThis);

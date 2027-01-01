@@ -138,7 +138,20 @@ label span{font-weight:inherit}
 input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;max-width:100%;min-height:46px;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);color:var(--text);font-size:1rem;line-height:1.2}
 textarea{resize:vertical;line-height:1.45}
 input::placeholder,textarea::placeholder{color:var(--muted-2)}
-input[type=checkbox]{width:21px;height:21px;accent-color:var(--accent-hi);flex:0 0 auto}
+/* Keep native checkbox semantics and label targets, with legible theme colors. */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;width:24px;height:24px;flex:0 0 24px;margin:0;border:2px solid var(--muted-2);border-radius:6px;background:var(--bg-elev);color:var(--gold-ink);cursor:pointer}
+input[type=checkbox]::before{content:"";display:block;width:8px;height:13px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg) scale(0);transform-origin:center}
+input[type=checkbox]:checked{background:var(--gold);border-color:var(--gold)}
+input[type=checkbox]:checked::before{transform:translateY(-2px) rotate(45deg) scale(1)}
+input[type=checkbox]:disabled{opacity:.55;cursor:not-allowed}
+.check-row,.taste-option{cursor:pointer}
+.check-row:has(input:disabled),.taste-option:has(input:disabled){cursor:not-allowed}
+.check-row span,.taste-option span{overflow-wrap:anywhere}
+@media(forced-colors:active){
+  input[type=checkbox]{appearance:auto;-webkit-appearance:auto;accent-color:auto;background:revert;border:revert;color:revert}
+  input[type=checkbox]::before{display:none}
+  input[type=checkbox]:focus-visible{outline-color:Highlight}
+}
 .search-field{max-width:690px}
 .search-field span{display:flex;align-items:center;gap:8px;color:var(--muted)}
 .filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
@@ -322,3 +335,33 @@ progress::-moz-progress-bar{background:var(--gold)}
 .ingredient-unit{color:var(--gold);font-weight:600}
 .ingredient-fields{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
 @media(max-width:420px){.ingredient-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Shopping is a checklist first, with a responsive inline quantity editor. */
+.shopping-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+.shopping-list-panel .section-head h2{min-width:0}
+.shopping-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.shopping-row>.check-row{min-height:48px;padding:6px 0}
+.shopping-row>.check-row b{display:block;line-height:1.3}
+.shopping-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.shopping-edit{display:grid;grid-template-columns:44px minmax(65px,90px) 44px auto;gap:6px;max-width:100%;align-items:center}
+.shopping-edit input{min-width:0;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+.shopping-edit .icon-button{font-size:1.3rem}
+.shopping-edit .button{min-width:68px}
+.shopping-row-checked>.check-row{color:var(--muted)}
+@media(max-width:960px){.shopping-layout{grid-template-columns:1fr}}
+@media(max-width:420px){.shopping-actions{justify-content:flex-start}.shopping-edit{grid-template-columns:44px minmax(64px,1fr) 44px auto;width:100%}.shopping-actions>.text-button{justify-content:flex-start}}
+
+/* Compact honest status beneath demo context, not a blocking banner. */
+.offline-notice{display:grid;gap:4px;margin:0 0 16px;padding:10px 14px;border:1px solid var(--faint);border-radius:14px;background:var(--panel);color:var(--muted);font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
+.offline-notice p{margin:0}
+#shopping-storage-status[data-status="saved"]{color:var(--green)}
+#shopping-storage-status[data-status="volatile"],#shopping-storage-status[data-status="review"],#shopping-storage-status[data-status="blocked"]{color:var(--warn)}
+
+.offline-notice[hidden]{display:none}
+
+/* Focused app-wide polish: enforce contrast without altering the brand palette. */
+:root[data-theme="light"] .nav-item.active{color:#512903}
+.pantry-layout{align-items:start}
+.option-grid.option-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1120px){.option-grid.option-grid-four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){.option-grid.option-grid-four{grid-template-columns:1fr}}
