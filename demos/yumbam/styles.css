@@ -135,7 +135,7 @@ footer{color:var(--muted-2);font-size:.8rem;text-align:center;margin:6px 0 22px}
 .filters .filter-form{display:flex;flex-direction:column;gap:14px}
 label{display:flex;flex-direction:column;gap:7px;font-weight:650;font-size:.9rem;color:var(--text)}
 label span{font-weight:inherit}
-input[type=text],input[type=number],input:not([type]),select,textarea{width:100%;max-width:100%;min-height:46px;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);color:var(--text);font-size:1rem;line-height:1.2}
+input[type=text],input[type=number],input:not([type]),select,textarea,#place-widget input[type=date],#place-widget input[type=url]{width:100%;max-width:100%;min-height:46px;padding:10px 13px;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);color:var(--text);font-size:1rem;line-height:1.2}
 textarea{resize:vertical;line-height:1.45}
 input::placeholder,textarea::placeholder{color:var(--muted-2)}
 /* Keep native checkbox semantics and label targets, with legible theme colors. */
@@ -375,3 +375,70 @@ progress::-moz-progress-bar{background:var(--gold)}
 .stock-edit:has(.measurement-select){display:grid;grid-template-columns:minmax(64px,90px) 44px 44px;gap:6px}
 .stock-edit:has(.measurement-select) input{width:100%;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.measure-entry{gap:8px}.measure-entry label{font-size:.88rem}.measure-entry select{padding-inline:8px}}
+
+
+/* Find Places: shared palette, no third-party content, responsive form and card layouts. */
+.place-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.place-card{overflow-wrap:anywhere;min-width:0}
+.place-card h2{font-size:1.35rem;line-height:1.2}
+.place-card .place-area{color:var(--muted);font-weight:650}
+.place-card .button{width:100%;justify-content:center}
+.place-card .actions{align-items:stretch}
+.place-card details{border:1px solid var(--border);border-radius:13px;padding:11px}
+.place-card summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;color:var(--gold)}
+.place-card summary::before{content:'+';font-size:1.3rem}
+.place-card details[open] summary::before{content:'−'}
+.place-photo-area{display:grid;gap:10px}
+.place-image{width:100%;height:auto;max-height:240px;object-fit:contain;border-radius:14px;background:var(--panel-hi)}
+.place-photo-area input[type=file]{width:100%;max-width:100%;min-height:44px;font-size:.86rem;overflow:hidden}
+.place-photo-area input::file-selector-button{min-height:36px;background:var(--panel-hi);color:var(--text);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+.place-filter{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.place-filter label{flex:1 1 190px}
+.place-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.place-forms input,.place-forms select{min-width:0;width:100%;max-width:100%}
+.place-forms .form-error:not(:empty){border-left:3px solid var(--gold);padding:8px 10px;color:var(--text);background:var(--panel-hi);border-radius:8px}
+.price-list{display:grid;gap:8px}
+.price-note{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
+.price-note small{display:block;color:var(--muted);margin-top:4px}
+.price-note>div:last-child{text-align:right;display:grid;gap:3px;justify-items:end}
+.price-note .text-button{min-height:44px}
+.heading-actions{display:flex;gap:9px;flex-wrap:wrap}
+@media(max-width:850px){.place-forms{grid-template-columns:1fr}}
+@media(max-width:620px){.place-grid{grid-template-columns:1fr}.place-filter label{flex:1 1 100%}.place-filter .button{flex:1 1 120px}.place-card .actions{display:grid}.price-note{flex-wrap:wrap}.price-note>div:last-child{justify-items:start;text-align:left}.heading-actions .button{flex:1 1 120px}}
+
+#place-widget [hidden]{display:none!important}
+
+/* Nationwide Places: keep results bounded, offerings readable and town/other fields responsive. */
+.place-offer-list{display:grid;gap:8px;overflow-wrap:anywhere}
+.place-offer-list .pill{white-space:normal;max-width:100%}
+.place-filter-actions{align-self:flex-end;flex-wrap:wrap}
+.place-filter label{flex:1 1 210px}
+.place-grid{align-items:start}
+@media(max-width:620px){.place-filter label{flex:1 1 100%}.place-filter-actions{width:100%}.place-filter-actions .button{flex:1 1 120px}}
+
+/* Advertised references are distinct from local unverified observations. */
+.published-price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.published-price-card{border-color:var(--border);background:var(--panel);overflow-wrap:anywhere}
+.published-price-card h3{font-size:1.22rem;line-height:1.25}
+.published-price-amount{font-size:clamp(1.2rem,2vw,1.55rem);font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.published-price-card .button{min-height:44px}
+@media(max-width:850px){.published-price-grid{grid-template-columns:1fr}}
+
+/* Native select contents must not expand their Places label/track in WebKit.
+   Keep the native picker and complete option labels; only its closed text may ellipsize. */
+#place-widget label:has(>.place-select-control){display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;align-content:start}
+#place-widget select{width:100%;min-width:0;max-width:100%;min-inline-size:0;max-inline-size:100%;contain:inline-size;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:850px){.place-forms,.published-price-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){.place-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* WebKit native controls can paint long selected option text beyond their own
+   box even with overflow:hidden. Clip only the dedicated control shell and use
+   the native select for actual value, keyboard, touch and system picker. */
+.place-select-control{position:relative;display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:12px}
+#place-widget .place-select-control select{-webkit-appearance:none;appearance:none;padding-inline-end:36px;cursor:pointer}
+.place-select-control::after{content:"";position:absolute;inset-inline-end:15px;top:50%;width:9px;height:9px;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.place-select-control:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+.place-select-control:has(>select:disabled){opacity:.65}
+.place-select-control select:disabled{cursor:not-allowed}
+.place-selected-text{font-size:.82rem;font-weight:600;color:var(--muted);overflow-wrap:anywhere;white-space:normal;max-width:100%}
+@media(forced-colors:active){#place-widget .place-select-control select{-webkit-appearance:auto;appearance:auto;padding-inline-end:13px}.place-select-control::after{display:none}.place-select-control:focus-within{outline-color:Highlight}}

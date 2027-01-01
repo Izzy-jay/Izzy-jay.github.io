@@ -4,21 +4,25 @@
 const SCOPE='/demos/yumbam/';
 const CACHE_PREFIX='izzy-jay:yumbam-demo:static:';
 // BEGIN GENERATED STATIC MANIFEST
-const CACHE=CACHE_PREFIX+"v8-b3f0c5785872c24d11256ea1";
+const CACHE=CACHE_PREFIX+"v11.2-4ce8a369ab8379d7ef39d4d6";
 const STATIC_ASSET_HASHES={
   "ASSET-CREDITS.txt": "bd7830815ffa893ff4c416932e5b2d8c8c0ad570dd19d5a9ca2e752feaace7f2",
-  "README.txt": "f271e2b42022fdc3fb6a0b87b5289023feb3af5ec2d20c23cb05bf0795cb181b",
-  "app.js": "c0e32923c61ee203263c5569f3dcf5545864763318751f04820a82add8372ef8",
+  "README.txt": "f5df96c1e006a886de7f0d88488cf6ddee219e609e078a49909d389d64223cbe",
+  "app.js": "7e13dfbbf31bf3cf240ddd02331604994323a6cfc67fefe863f0cbb43ae12a59",
   "assets/flatbread.webp": "bf43f6957aef344e94abeba043fdd75dd5fa3cfe7e0243b88d928e51bd5de24a",
   "assets/jollof.webp": "1d200bf3f87c1e7a32f73bddaf790efa2fe821b476a1fef66d649d89018dbfe2",
   "assets/oats.webp": "639d887211d68b2655bd1a0741b62567cdcb0e7d19a49d0abd3fff3eb083930a",
   "assets/pilau.webp": "243007eae1c740b80d8bb619746311519e275497114518b78580d2999cfca0aa",
   "assets/yumbam-icon.png": "74768b9873437e911a52f7d555e3ecac000fa1a098608b4cd0b303f8a7fcbdb8",
-  "index.html": "91947bea9b0c5a09dd25e77086b32bbcddce6926a2f58bf9bb76ce7e06c71947",
+  "index.html": "4cb3abff25b8b457b8e6ab9e0ee91c3c0cbaa12d0b2710d0e3c59883bb8af1b5",
   "ingredient-catalog.js": "788b3435858f179637e38757aac585815590af73b35e80baef98013361692ebe",
   "model.js": "08f3134fef04223824aec847fd8eed34fbd167e46f9987d765139e0a61a4272d",
   "offline.js": "38cf05b19adaaf61c52dc955c18e6d60394b49b5efd88f1b1ec04c2e86c0cf84",
-  "styles.css": "991e8c4fcbfaea5fa193959aabf368c38e22902b2f0d1970d06cac3250e5aaed"
+  "places-data.js": "be3e1b5f14190043a1c5e6a261c6af3eb48a6f199a938fdc3cd00ad63ef97d9d",
+  "places-model.js": "c5f349a7d68a6300787b9ca69b412c9b2765793a84bc6526b5d19062611fdf6c",
+  "places-price-data.js": "d9ac6bbf195685f3d10e1d0a9645bf7824a9221685a40d17c909d238f610882e",
+  "places.js": "4926dd3bf4520e3e63628e5ff52ca0c3b12236728cd7504ea7ba34ea17160d34",
+  "styles.css": "3a4a3777cda359e52401523ea86100cccc20ddc0f0429d1f7053413be43c505b"
 };
 // END GENERATED STATIC MANIFEST
 const FILES=Object.keys(STATIC_ASSET_HASHES);
