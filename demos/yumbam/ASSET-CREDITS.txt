@@ -1,6 +1,25 @@
-YumBam public employer demo — original assets created specifically for this sandbox.
-assets/pilau.webp: OpenAI image generation, fictional Kenyan-inspired spiced beef pilau.
-assets/jollof.webp: OpenAI image generation, fictional West African-inspired tomato rice.
-assets/flatbread.webp: OpenAI image generation, fictional herb/chickpea flatbread.
-assets/oats.webp: OpenAI image generation, fictional banana and blueberry oats.
-All four are generated illustrative food images, not camera photographs or evidence of tested recipes. No private fixture photos or third-party images included. CSS logo motif and UI icons are newly authored for the demo. No externally loaded assets.
+YumBam public demo — Real food photograph credits
+These are separately licensed third-party reference photographs from Wikimedia Commons, not AI-generated images. They do not depict a batch cooked from the fictional example recipe, and may show garnishes or other foods not listed. The photos do not establish ingredients, allergy status, or suitability. No endorsement is implied.
+Local WebP copies are recompressed (and resized where needed); no upscaling, generative edits, or hotlinks. CSS may crop the displayed photograph to fit a card. Photo derivatives covered by CC BY-SA retain the same CC BY-SA 4.0 license; that applies to those photo files, not the independent website code.
+
+assets/pilau.webp — Pilau Rice (Mixed Spiced Rice) & Beef.jpg — Jordan808
+Source: https://commons.wikimedia.org/wiki/File:Pilau_Rice_%28Mixed_Spiced_Rice%29_%26_Beef.jpg
+License: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
+Actual Kenyan pilau rice topped with beef strips and cabbage/carrot garnish. Local source 640×640; encoded WebP 640×640.
+
+assets/jollof.webp — Cooked Jollof rice.jpg — Tesleemah
+Source: https://commons.wikimedia.org/wiki/File:Cooked_Jollof_rice.jpg
+License: CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
+Actual cooked Nigerian jollof rice in a bowl. Local source 1280×960; encoded WebP 1280×960.
+
+assets/flatbread.webp — Hummus with Dill Pickle and Pita (5810220169).jpg — Dan Zen
+Source: https://commons.wikimedia.org/wiki/File:Hummus_with_Dill_Pickle_and_Pita_%285810220169%29.jpg
+License: CC BY 2.0 — https://creativecommons.org/licenses/by/2.0/
+Actual pita flatbread and chickpea hummus, with dill pickles and a milk drink as serving accompaniments. Local source 1280×853; encoded WebP 1280×853.
+
+assets/oats.webp — Banana blueberry oatmeal.jpg — Shisma
+Source: https://commons.wikimedia.org/wiki/File:Banana_blueberry_oatmeal.jpg
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Actual banana and blueberry oats with walnut pieces as an additional topping. Local source 1280×960; encoded WebP 1280×960.
+
+YumBam original logo: user-supplied brand artwork restored from the approved private project. Website code and other UI icons separately authored for the demo.

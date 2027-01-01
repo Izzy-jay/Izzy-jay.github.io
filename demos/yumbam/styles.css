@@ -46,7 +46,7 @@ li{overflow-wrap:anywhere}
 .app-header{height:var(--header-h);position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;padding:0 clamp(16px,3vw,36px);background:var(--header);border-bottom:1px solid var(--faint);box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .brand{display:inline-flex;gap:10px;align-items:center;color:var(--text);font:700 1.55rem Georgia,serif;white-space:nowrap}
 .brand:hover{text-decoration:none}
-.brand-orb{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;color:#ffe0a7;font-size:1.35rem;background:radial-gradient(circle at 36% 28%,#f1b86a 0%,#b95142 27%,#521d28 54%,#26110e 85%);box-shadow:inset 0 0 0 1px #daab73,0 4px 15px #9b533744}
+.brand-mark{display:block;flex:0 0 auto;width:37px;height:37px;object-fit:contain}
 .header-label{font-size:.85rem;color:var(--muted);margin-left:auto;text-align:right}
 .header-actions{display:flex;gap:9px;align-items:center}
 #primary-nav{position:fixed;top:var(--header-h);left:0;bottom:0;z-index:35;width:var(--rail);background:var(--header);border-right:1px solid var(--faint);display:flex;flex-direction:column;align-items:center;padding:14px 7px;gap:6px;overflow:auto}
@@ -83,8 +83,8 @@ footer{color:var(--muted-2);font-size:.8rem;text-align:center;margin:6px 0 22px}
 .button-quiet{background:transparent;color:var(--gold);border-color:var(--faint)}
 .button-quiet:hover{border-color:var(--gold)}
 .icon-button{width:44px;height:44px;padding:0;border-radius:999px;background:var(--panel-hi);color:var(--text);border-color:var(--border);flex-shrink:0}
-.round-go{width:43px;height:43px;min-height:43px;border-radius:50%;background:var(--gold);color:var(--gold-ink);flex-shrink:0}
-.text-button{background:transparent;color:var(--gold);text-decoration:underline;padding:8px 4px;border-radius:8px}
+.round-go{width:44px;height:44px;min-height:44px;border-radius:50%;background:var(--gold);color:var(--gold-ink);flex-shrink:0}
+.text-button{min-height:44px;background:transparent;color:var(--gold);text-decoration:underline;padding:8px 4px;border-radius:8px}
 .text-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--gold);font-weight:600}
 .actions,.segmented{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .chip{font-size:.85rem;padding:8px 13px;border:1px solid var(--border);color:var(--muted);border-radius:999px;background:var(--panel);min-height:44px}
@@ -173,7 +173,7 @@ input[type=checkbox]{width:21px;height:21px;accent-color:var(--accent-hi);flex:0
 .callout{padding:14px 16px;border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:12px;background:var(--panel-hi);color:var(--text);line-height:1.5;font-size:.92rem}
 .callout p{margin-top:5px;color:var(--muted)}
 details{background:var(--panel-hi);border:1px solid var(--faint);padding:13px 15px;border-radius:12px}
-summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:32px}
+summary{cursor:pointer;font-weight:700;color:var(--gold);min-height:44px;padding-block:10px;line-height:1.4}
 details p{padding-top:8px;color:var(--muted)}
 .comments li{padding:13px 0;border-bottom:1px solid var(--faint)}
 .comments li p{color:var(--muted);margin:6px 0}
@@ -253,11 +253,11 @@ progress::-moz-progress-bar{background:var(--gold)}
   :root{--header-h:62px;--rail:0px}
   .app-header{padding:0 12px;gap:8px}
   .brand{font-size:1.25rem;gap:7px}
-  .brand-orb{height:31px;width:31px}
+  .brand-mark{height:31px;width:31px}
   .header-label{display:none}
   .header-actions{margin-left:auto;gap:4px}
   #reset-demo{font-size:.78rem;min-height:44px;padding:9px 10px}
-  #theme-toggle{width:42px;height:42px;min-height:42px}
+  #theme-toggle{width:44px;height:44px;min-height:44px}
   #primary-nav{top:auto;left:0;right:0;bottom:0;width:auto;min-height:70px;height:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;align-items:stretch;overflow:visible;padding:7px 5px max(7px,env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--faint)}
   .nav-item{padding:5px 2px;min-height:55px;font-size:.68rem;border-radius:13px;gap:3px}
   .nav-item.active{box-shadow:inset 0 2px var(--gold)}

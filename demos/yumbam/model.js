@@ -18,10 +18,10 @@
     herbs: { name: 'Herbs', unit: 'g' },
   };
   const images = {
-    pilau: { src: 'assets/pilau.webp', alt: 'Generated illustration of spiced beef rice' },
-    jollof: { src: 'assets/jollof.webp', alt: 'Generated illustration of tomato rice' },
-    flatbread: { src: 'assets/flatbread.webp', alt: 'Generated illustration of herb flatbread' },
-    oats: { src: 'assets/oats.webp', alt: 'Generated illustration of banana oat bowl' },
+    pilau: { src: 'assets/pilau.webp', alt: 'Reference photograph: Kenyan pilau rice topped with beef strips and garnish' },
+    jollof: { src: 'assets/jollof.webp', alt: 'Reference photograph: cooked Nigerian jollof rice' },
+    flatbread: { src: 'assets/flatbread.webp', alt: 'Reference photograph: pita flatbread with chickpea hummus, pickles and milk drink' },
+    oats: { src: 'assets/oats.webp', alt: 'Reference photograph: banana and blueberry oatmeal with walnuts' },
   };
   const creators = {
     'chef-bam': { name: 'Chef Bam', handle: '@chef_bam_demo', initials: 'CB', bio: 'Fictional editorial cook exploring regional flavors.' },
@@ -44,7 +44,30 @@
   const has = (obj,k) => Object.prototype.hasOwnProperty.call(obj,k);
   function initialState() {
     return { recipes:clone(recipes), likes:[], saves:[], follows:[], comments:{},
-      pantry:{flour:500,chickpea:200,rice:300,water:1000}, shopping:{tomato:{amount:200,checked:false},onion:{amount:2,checked:false}}, cooks:{}, taste:{cuisines:[],styles:[],dishes:[]}, nextRecipe:1, nextComment:1, theme:'dark', identity:{name:'Demo Cook',bio:'Local fictional cooking profile.',avatar:'none'}, hiddenCreators:[],reports:[] };
+      customItems:{}, nextIngredient:1, pantry:{flour:500,chickpea:200,rice:300,water:1000}, shopping:{tomato:{amount:200,checked:false},onion:{amount:2,checked:false}}, cooks:{}, taste:{cuisines:[],styles:[],dishes:[]}, nextRecipe:1, nextComment:1, theme:'dark', identity:{name:'Demo Cook',bio:'Local fictional cooking profile.',avatar:'none'}, hiddenCreators:[],reports:[] };
+  }
+  const itemCatalog=s=>({...items,...s?.customItems});
+  const getItem=(s,id)=>has(items,id)?items[id]:s?.customItems&&has(s.customItems,id)?s.customItems[id]:null;
+  const normalizedName=x=>x.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+  function registerIngredient(s,name,unit){
+    if(typeof name!=='string'||name.length>120||!['g','ml','each'].includes(unit))return {ok:false,reason:'Enter a valid ingredient name and unit.'};
+    const clean=name.normalize('NFKC').trim().replace(/\s+/gu,' ');
+    if(!clean||clean.length>60||!/[\p{L}\p{N}]/u.test(clean)||/[^\p{L}\p{M}\p{N} '\u2019.\p{Pd}()&]/u.test(clean))return {ok:false,reason:'Use 1–60 letters, numbers, spaces or common name punctuation.'};
+    const existing=Object.entries(itemCatalog(s)).find(([,v])=>normalizedName(v.name)===normalizedName(clean));
+    if(existing){if(existing[1].unit!==unit)return {ok:false,reason:'This ingredient already uses '+existing[1].unit+'. Select that unit.'};return {ok:true,id:existing[0]};}
+    if(Object.keys(s.customItems).length>=50)return {ok:false,reason:'This demo supports 50 custom ingredient names per session.'};
+    const id='custom-'+s.nextIngredient++;s.customItems[id]={name:clean,unit};
+    return {ok:true,id};
+  }
+  function addCustomPantry(s,name,unit,quantity){
+    if(intQty(quantity)===null)return {ok:false,reason:'Use a positive whole quantity.'};
+    const result=registerIngredient(s,name,unit);
+    return result.ok?adjustPantry(s,result.id,quantity,'add'):result;
+  }
+  function addCustomShop(s,name,unit,quantity){
+    if(intQty(quantity)===null)return {ok:false,reason:'Use a positive whole quantity.'};
+    const result=registerIngredient(s,name,unit);
+    return result.ok?changeShop(s,result.id,quantity,'add'):result;
   }
   function findRecipe(s,id) { return s.recipes.find(r=>r.id===id) || null; }
   function safeId(id) { return typeof id==='string' && /^[a-z0-9-]{1,60}$/.test(id); }
@@ -77,30 +100,30 @@
       !s.hiddenCreators.includes(r.creator)&&(!query.category||r.category===query.category)&&(!query.cuisine||r.cuisine===query.cuisine)&&
       (!query.limit||r.minutes<=Number(query.limit))&&(!query.difficulty||r.difficulty===query.difficulty)&&
       (!query.following||s.follows.includes(r.creator))&&(!query.saved||s.saves.includes(r.id))&&
-      (!term||[r.title,r.subtitle,r.cuisine,r.origin,...r.ingredients.map(([k])=>items[k]?.name||'')].join(' ').toLowerCase().includes(term)));
+      (!term||[r.title,r.subtitle,r.cuisine,r.origin,...r.ingredients.map(([k])=>getItem(s,k)?.name||'')].join(' ').toLowerCase().includes(term)));
     if(query.taste){
       return list.map((r,index)=>({r,index,score:Number(s.taste.dishes.includes(r.id))+Number(s.taste.cuisines.includes(r.cuisine))+Number(s.taste.styles.includes(r.style))}))
         .sort((a,b)=>b.score-a.score||a.index-b.index).map(x=>x.r);
     }
     return list;
   }
-  function scaleIngredients(recipe,servings){
+  function scaleIngredients(recipe,servings,s){
     const n=Number(servings);if(!Number.isInteger(n)||n<1||n>12)return [];
-    return recipe.ingredients.map(([id,amount])=>({id,amount:amount*n/recipe.servings,unit:items[id]?.unit||'unknown',name:items[id]?.name||id}));
+    return recipe.ingredients.map(([id,amount])=>({id,amount:amount*n/recipe.servings,unit:getItem(s,id)?.unit||'unknown',name:getItem(s,id)?.name||id}));
   }
   function formatAmount(n){return Number.isInteger(n)?String(n):String(Math.round(n*100)/100);}
   function adjustPantry(s,id,quantity,direction){
-    const n=intQty(quantity);if(!has(items,id)||n===null||!['add','subtract','set'].includes(direction))return {ok:false,reason:'Use a listed ingredient and a positive whole quantity.'};
+    const n=intQty(quantity);if(!getItem(s,id)||n===null||!['add','subtract','set'].includes(direction))return {ok:false,reason:'Use a listed ingredient and a positive whole quantity.'};
     const previous=s.pantry[id]||0;
     const value=direction==='add'?previous+n:direction==='subtract'?previous-n:n;
     if(!Number.isSafeInteger(value)||value<0||value>MAX_Q)return {ok:false,reason:value<0?'You cannot use more than you own.':'Demo quantity limit exceeded.'};
     if(value===0)delete s.pantry[id];else s.pantry[id]=value;
     return {ok:true,value};
   }
-  function removePantry(s,id){if(!has(items,id)||!has(s.pantry,id))return false;delete s.pantry[id];return true;}
+  function removePantry(s,id){if(!getItem(s,id)||!has(s.pantry,id))return false;delete s.pantry[id];return true;}
   function matchRecipe(s,r){
     const lines=r.ingredients.map(([id,needed])=>{
-      const item=items[id];const owned=has(s.pantry,id)?s.pantry[id]:0;
+      const item=getItem(s,id);const owned=has(s.pantry,id)?s.pantry[id]:0;
       if(!item||!Number.isFinite(needed)||needed<=0)return {id,name:item?.name||'Unknown ingredient',unit:item?.unit||'unknown',status:'unknown',needed,owned,missing:null};
       const missing=Math.max(0,needed-owned);const status=missing===0?'covered':owned>0?'partial':'missing';
       return {id,name:item.name,unit:item.unit,status,needed,owned,missing};
@@ -114,7 +137,7 @@
       .sort((a,b)=>b.score-a.score||b.counts.covered-a.counts.covered||a.recipe.title.localeCompare(b.recipe.title));
   }
   function changeShop(s,id,quantity,mode='set'){
-    const n=intQty(quantity);if(!has(items,id)||n===null||!['set','add','ensure'].includes(mode))return {ok:false,reason:'Use a valid whole quantity.'};
+    const n=intQty(quantity);if(!getItem(s,id)||n===null||!['set','add','ensure'].includes(mode))return {ok:false,reason:'Use a valid whole quantity.'};
     const prev=s.shopping[id];const old=prev?.amount||0;
     const amount=mode==='add'?old+n:mode==='ensure'?Math.max(old,n):n;
     if(amount>MAX_Q)return {ok:false,reason:'Demo quantity limit exceeded.'};
@@ -162,7 +185,7 @@
     if(minutes===null||minutes>180||servings===null||servings>12)return {ok:false,reason:'Use 1–180 minutes and 1–12 servings.'};
     if(!Array.isArray(input.ingredients)||input.ingredients.length<1||input.ingredients.length>3)return {ok:false,reason:'Choose 1–3 ingredient rows.'};
     const seen=new Set(),ingredients=[];
-    for(const [id,qty] of input.ingredients){const amount=intQty(qty);if(!has(items,id)||amount===null||seen.has(id))return {ok:false,reason:'Use distinct ingredients and positive whole amounts.'};seen.add(id);ingredients.push([id,amount]);}
+    for(const [id,qty] of input.ingredients){const amount=intQty(qty);if(!getItem(s,id)||amount===null||seen.has(id))return {ok:false,reason:'Use distinct ingredients and positive whole amounts.'};seen.add(id);ingredients.push([id,amount]);}
     if(s.recipes.length>=12)return {ok:false,reason:'This session supports up to eight sample recipes.'};
     const id='created-'+s.nextRecipe++;
     s.recipes.push({id,title,subtitle:'Created locally in this fictional sandbox.',creator:'demo-cook',category:input.category,cuisine:input.cuisine,origin:'Demo recipe',minutes,difficulty:'Easy',servings,image:input.image,style:'',ingredients,steps:[step],likedBy:[],sampleComments:[]});
@@ -199,6 +222,6 @@
   function toggleReport(s,id){
     if(!findRecipe(s,id))return false;return toggle(s.reports,id,k=>!!findRecipe(s,k));
   }
-  const api={items,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,addMissing,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
+  const api={items,itemCatalog,getItem,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,addMissing,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YumBamDemoModel=api;
 })(typeof window!=='undefined'?window:globalThis);
