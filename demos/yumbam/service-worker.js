@@ -4,11 +4,11 @@
 const SCOPE='/demos/yumbam/';
 const CACHE_PREFIX='izzy-jay:yumbam-demo:static:';
 // BEGIN GENERATED STATIC MANIFEST
-const CACHE=CACHE_PREFIX+"v7.1-cc4882b126d6e3ee9aec27ac";
+const CACHE=CACHE_PREFIX+"v8-b3f0c5785872c24d11256ea1";
 const STATIC_ASSET_HASHES={
   "ASSET-CREDITS.txt": "bd7830815ffa893ff4c416932e5b2d8c8c0ad570dd19d5a9ca2e752feaace7f2",
-  "README.txt": "fe53950a8fbee8416de187b33e88ceb1cc2d94d810fed839436093f65dc876e7",
-  "app.js": "d8323ec942b9969b13435c7aef1d40e5f5811f35aad116f131e80c624d0bf634",
+  "README.txt": "f271e2b42022fdc3fb6a0b87b5289023feb3af5ec2d20c23cb05bf0795cb181b",
+  "app.js": "c0e32923c61ee203263c5569f3dcf5545864763318751f04820a82add8372ef8",
   "assets/flatbread.webp": "bf43f6957aef344e94abeba043fdd75dd5fa3cfe7e0243b88d928e51bd5de24a",
   "assets/jollof.webp": "1d200bf3f87c1e7a32f73bddaf790efa2fe821b476a1fef66d649d89018dbfe2",
   "assets/oats.webp": "639d887211d68b2655bd1a0741b62567cdcb0e7d19a49d0abd3fff3eb083930a",

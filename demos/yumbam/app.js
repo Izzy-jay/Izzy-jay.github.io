@@ -63,6 +63,7 @@
     const f=c.closest('form');
     if(f.id!=='shopping-add'&&f.id!=='pantry-add')return;
     const select=f.elements.namedItem('metric');
+    c.dataset.lastSelectedBase=item.unit;
     const current=select.dataset.previous;
     const next=M.validDisplayUnit(item.unit,current)?current:item.unit;
     select.innerHTML=metricOptions(M.unitOptions(item.unit),next);select.dataset.previous=next;
@@ -122,8 +123,25 @@
     if(!form)return;
     if(name.startsWith('item'))pendingCustomRecipeCombo=name;
     const field=form.elements.namedItem('name');field.value=query;
-    const sourceAmount=c.closest('form').elements.namedItem('amount'),targetAmount=form.elements.namedItem('amount');
-    if(sourceAmount&&targetAmount)targetAmount.value=sourceAmount.value;
+    // Create only registers a catalog option; preserve the recipe draft.
+    if(!name.startsWith('item')){
+      const source=c.closest('form'),sourceAmount=source.elements.namedItem('amount'),sourceUnit=source.elements.namedItem('metric');
+      const targetUnit=form.elements.namedItem('unit'),unit=sourceUnit?.value,base=c.dataset.lastSelectedBase;
+      const valid=sourceAmount?.validity.valid&&sourceUnit?.dataset.previous===unit&&M.validDisplayUnit(base,unit)&&M.parseMeasured(sourceAmount.value,unit,base)!==null;
+      // Copy the displayed pair, not a raw number interpreted as default grams.
+      // Unknown provenance or invalid drafts require a new explicit pair.
+      targetUnit.querySelector('option[value=""]')?.remove();
+      if(valid){
+        targetUnit.value=unit;targetUnit.dataset.previous=unit;
+        setMetricInput(form,unit,sourceAmount.value);
+        announce('Review the copied amount and unit before adding.');
+      }else{
+        targetUnit.insertAdjacentHTML('afterbegin','<option value="" disabled>Choose</option>');
+        targetUnit.value='';targetUnit.dataset.previous='';
+        setMetricInput(form,'g','');
+        announce('Choose a unit and enter a valid amount before adding.');
+      }
+    }
     closeCombo(c);field.focus();
   }
   function validateCombos(form){
@@ -190,8 +208,8 @@
       <div class="meta-row"><span>${ico('clock')} ${r.minutes} min</span><span>${ico('users')} ${r.servings} servings</span><span>${esc(r.difficulty)}</span></div>
       <div class="card-bottom"><a href="#creator/${esc(r.creator)}">${esc(creatorName(r.creator))}</a><button class="icon-button save ${saved?'selected':''}" aria-label="${saved?'Unsave':'Save'} ${esc(r.title)}" aria-pressed="${saved}" data-act="save" data-id="${r.id}" data-key="save-${r.id}">${ico('saved')}</button></div></div></article>`;
   }
-  function cards(list,empty='No matching sample recipes. Change the filters or reset them.',emptyAction='Explore sample recipes',emptyRoute='explore'){
-    return list.length?`<div class="recipe-grid">${list.map(card).join('')}</div>`:`<div class="empty-state"><h2>Nothing here yet</h2><p>${esc(empty)}</p>${link(esc(emptyAction),emptyRoute,'button button-primary')}</div>`;
+  function cards(list,empty='No matching sample recipes. Change the filters or reset them.',emptyAction='Explore sample recipes',emptyRoute='explore',emptyAct=''){
+    return list.length?`<div class="recipe-grid">${list.map(card).join('')}</div>`:`<div class="empty-state"><h2>Nothing here yet</h2><p>${esc(empty)}</p>${emptyAct?makeButton(esc(emptyAction),emptyAct,'','button button-primary'):link(esc(emptyAction),emptyRoute,'button button-primary')}</div>`;
   }
   function home(){
     const featured=M.findRecipe(state,'pilau')||state.recipes[0];
@@ -206,7 +224,7 @@
     const list=M.discovery(state,filters);
     return `${heading('DISCOVER SOMETHING DELICIOUS','Our recipes','Search and combine meal, cuisine, time and difficulty filters across the sample collection.')}
     <section class="filters panel"><form id="filter-form" class="filter-form"><label class="search-field"><span>${ico('search')} Search recipes</span><input name="term" aria-label="Search recipes" maxlength="100" value="${esc(filters.term)}" placeholder="Try rice or flatbread"></label><details class="filter-details" ${matchMedia('(max-width: 850px)').matches?'':'open'}><summary>Filter recipes${[filters.category,filters.cuisine,filters.limit,filters.difficulty].filter(Boolean).length?' · '+[filters.category,filters.cuisine,filters.limit,filters.difficulty].filter(Boolean).length+' active':''}</summary><div class="filter-grid"><label>Meal<select name="category" aria-label="Meal">${opts(M.categories,filters.category,'All meals')}</select></label><label>Cuisine<select name="cuisine" aria-label="Cuisine">${opts(M.cuisines,filters.cuisine,'All cuisines')}</select></label><label>Cooking time<select name="limit" aria-label="Cooking time">${opts(['15','30','45'],filters.limit,'Any time (min)')}</select></label><label>Difficulty<select name="difficulty" aria-label="Difficulty">${opts(['Easy','Medium'],filters.difficulty,'Any difficulty')}</select></label></div></details><div class="actions filter-actions"><button class="button button-primary" type="submit">Apply filters</button>${makeButton('Clear filters','clear-filters')}</div></form></section>
-    <div class="section-head"><h2>Discover meals</h2><span class="helper">${list.length} of ${state.recipes.length} sample recipes shown</span></div>${cards(list)}`;
+    <div class="section-head"><h2>Discover meals</h2><span class="helper">${list.length} of ${state.recipes.length} sample recipes shown</span></div>${Object.values(filters).some(Boolean)?cards(list,'No matching sample recipes. Change the filters or reset them.','Show all sample recipes','explore','clear-filters'):cards(list)}`;
   }
   function recipe(id){
     const r=M.findRecipe(state,id);if(!r||state.hiddenCreators.includes(r.creator))return notFound();
