@@ -50,7 +50,7 @@
   const has = (obj,k) => Object.prototype.hasOwnProperty.call(obj,k);
   function initialState() {
     return { recipes:clone(recipes), likes:[], saves:[], follows:[], comments:{},
-      customItems:{}, nextIngredient:1, pantry:{flour:500,chickpea:200,rice:300,water:1000}, shopping:{tomato:{amount:200,checked:false},onion:{amount:2,checked:false}}, cooks:{}, taste:{cuisines:[],styles:[],dishes:[]}, nextRecipe:1, nextComment:1, theme:'dark', identity:{name:'Demo Cook',bio:'Local fictional cooking profile.',avatar:'none'}, hiddenCreators:[],reports:[] };
+      customItems:{}, nextIngredient:1, pantryDisplayUnits:{}, pantry:{flour:500,chickpea:200,rice:300,water:1000}, shopping:{tomato:{amount:200,checked:false},onion:{amount:2,checked:false}}, cooks:{}, taste:{cuisines:[],styles:[],dishes:[]}, nextRecipe:1, nextComment:1, theme:'dark', identity:{name:'Demo Cook',bio:'Local fictional cooking profile.',avatar:'none'}, hiddenCreators:[],reports:[] };
   }
   const itemCatalog=s=>({...items,...s?.customItems});
   const getItem=(s,id)=>has(items,id)?items[id]:s?.customItems&&has(s.customItems,id)?s.customItems[id]:null;
@@ -67,12 +67,61 @@
     }).filter(x=>x.score<100).sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name,'en')||a.id.localeCompare(b.id,'en'));
     return {matches:rows.slice(0,ingredientLimit).map(({score,...item})=>item),total:rows.length};
   }
+  const baseUnit=unit=>unit==='kg'?'g':unit==='l'?'ml':['g','ml','each'].includes(unit)?unit:null;
+  const unitOptions=base=>base==='g'?['g','kg']:base==='ml'?['ml','l']:base==='each'?['each']:[];
+  const validDisplayUnit=(base,unit)=>unitOptions(base).includes(unit);
+  function parseMeasured(value,unit,base=baseUnit(unit)){
+    if(!validDisplayUnit(base,unit))return null;
+    if(unit!=='kg'&&unit!=='l')return intQty(value);
+    if(typeof value!=='number'&&typeof value!=='string')return null;
+    const match=String(value).trim().replace(/^\./,'0.').match(/^(\d{1,4})(?:\.(\d{1,3}))?$/);
+    if(!match)return null;
+    const canonical=Number(match[1])*1000+Number((match[2]||'').padEnd(3,'0'));
+    return intQty(canonical);
+  }
+  function formatMeasured(amount,unit){
+    if(unit!=='kg'&&unit!=='l')return String(amount);
+    const fraction=String(amount%1000).padStart(3,'0').replace(/0+$/,'');
+    return String(Math.floor(amount/1000))+(fraction?'.'+fraction:'');
+  }
+  function measurementLabel(unit,amount){
+    return unit==='each'?(Number(amount)===1?'piece':'pieces'):unit==='l'?'L':unit;
+  }
+  const measureText=(amount,unit)=>formatMeasured(amount,unit)+' '+measurementLabel(unit,amount);
+  function displayUnit(s,id,scope){
+    const base=getItem(s,id)?.unit;
+    const choice=scope==='shopping'?s.shopping[id]?.displayUnit:s.pantryDisplayUnits?.[id];
+    return validDisplayUnit(base,choice)?choice:base;
+  }
+  function setPantryUnit(s,id,unit){
+    if(!has(s.pantry,id)||!validDisplayUnit(getItem(s,id)?.unit,unit))return false;
+    s.pantryDisplayUnits[id]=unit;return true;
+  }
+  function adjustPantryMeasured(s,id,value,unit,direction){
+    const n=parseMeasured(value,unit,getItem(s,id)?.unit);
+    if(n===null)return {ok:false,reason:'Enter a positive compatible amount: whole g/ml/pieces, or kg/L to 3 decimal places.'};
+    const result=adjustPantry(s,id,n,direction);
+    if(result.ok&&result.value>0)setPantryUnit(s,id,unit);
+    return result;
+  }
+  function changeShopMeasured(s,id,value,unit,mode='set'){
+    const n=parseMeasured(value,unit,getItem(s,id)?.unit);
+    if(n===null)return {ok:false,reason:'Enter a positive compatible amount: whole g/ml/pieces, or kg/L to 3 decimal places.'};
+    return changeShop(s,id,n,mode,unit);
+  }
+  function addCustomMeasured(s,name,unit,value,scope){
+    const base=baseUnit(unit),amount=parseMeasured(value,unit,base);
+    if(amount===null||!['pantry','shopping'].includes(scope))return {ok:false,reason:'Enter a positive compatible amount: kg/L may have 3 decimal places.'};
+    const result=registerIngredient(s,name,base);
+    if(!result.ok)return result;
+    return scope==='shopping'?changeShop(s,result.id,amount,'add',unit):adjustPantryMeasured(s,result.id,value,unit,'add');
+  }
   function registerIngredient(s,name,unit){
     if(typeof name!=='string'||name.length>120||!['g','ml','each'].includes(unit))return {ok:false,reason:'Enter a valid ingredient name and unit.'};
     const clean=name.normalize('NFKC').trim().replace(/\s+/gu,' ');
     if(!clean||clean.length>60||!/[\p{L}\p{N}]/u.test(clean)||/[^\p{L}\p{M}\p{N} '\u2019.\p{Pd}()&]/u.test(clean))return {ok:false,reason:'Use 1–60 letters, numbers, spaces or common name punctuation.'};
     const existing=Object.entries(itemCatalog(s)).find(([,v])=>normalizedName(v.name)===normalizedName(clean));
-    if(existing){if(existing[1].unit!==unit)return {ok:false,reason:'This ingredient already uses '+existing[1].unit+'. Select that unit.'};return {ok:true,id:existing[0]};}
+    if(existing){if(existing[1].unit!==unit)return {ok:false,reason:'This ingredient already uses '+measurementLabel(existing[1].unit,2)+'. Pieces, weight and volume cannot convert without a known measure. Use a distinct name, such as Tomato (pieces), for a separate item.'};return {ok:true,id:existing[0]};}
     if(Object.keys(s.customItems).length>=50)return {ok:false,reason:'This demo supports 50 custom ingredient names per session.'};
     const id='custom-'+s.nextIngredient++;s.customItems[id]={name:clean,unit};
     return {ok:true,id};
@@ -135,10 +184,10 @@
     const previous=s.pantry[id]||0;
     const value=direction==='add'?previous+n:direction==='subtract'?previous-n:n;
     if(!Number.isSafeInteger(value)||value<0||value>MAX_Q)return {ok:false,reason:value<0?'You cannot use more than you own.':'Demo quantity limit exceeded.'};
-    if(value===0)delete s.pantry[id];else s.pantry[id]=value;
+    if(value===0){delete s.pantry[id];delete s.pantryDisplayUnits[id];}else s.pantry[id]=value;
     return {ok:true,value};
   }
-  function removePantry(s,id){if(!getItem(s,id)||!has(s.pantry,id))return false;delete s.pantry[id];return true;}
+  function removePantry(s,id){if(!getItem(s,id)||!has(s.pantry,id))return false;delete s.pantry[id];delete s.pantryDisplayUnits[id];return true;}
   function matchRecipe(s,r){
     const lines=r.ingredients.map(([id,needed])=>{
       const item=getItem(s,id);const owned=has(s.pantry,id)?s.pantry[id]:0;
@@ -154,25 +203,28 @@
     return s.recipes.filter(r=>!s.hiddenCreators.includes(r.creator)).map(r=>matchRecipe(s,r)).filter(m=>m.lines.some(l=>l.status==='covered'||l.status==='partial'))
       .sort((a,b)=>b.score-a.score||b.counts.covered-a.counts.covered||a.recipe.title.localeCompare(b.recipe.title));
   }
-  function changeShop(s,id,quantity,mode='set'){
+  function changeShop(s,id,quantity,mode='set',preferredUnit){
     const n=intQty(quantity);if(!getItem(s,id)||n===null||!['set','add','ensure'].includes(mode))return {ok:false,reason:'Use a valid whole quantity.'};
+    const base=getItem(s,id).unit;
+    if(preferredUnit!==undefined&&!validDisplayUnit(base,preferredUnit))return {ok:false,reason:'Choose a compatible unit for this ingredient.'};
     const prev=s.shopping[id];const old=prev?.amount||0;
     const amount=mode==='add'?old+n:mode==='ensure'?Math.max(old,n):n;
     if(amount>MAX_Q)return {ok:false,reason:'Demo quantity limit exceeded.'};
-    s.shopping[id]={amount,checked:prev&&prev.amount===amount?prev.checked:false};return {ok:true,amount};
+    const choice=preferredUnit??prev?.displayUnit??base;
+    s.shopping[id]={amount,checked:prev&&prev.amount===amount?prev.checked:false,...(choice!==base?{displayUnit:choice}:{})};return {ok:true,amount};
   }
   // The list uses whole grams/millilitres/counts, not unit conversions.
   function shoppingStep(s,id){
     const item=getItem(s,id);
     return item?(item.unit==='each'?1:50):null;
   }
-  function adjustShopQuantity(s,id,direction){
+  function adjustShopQuantity(s,id,direction,preferredUnit){
     const step=shoppingStep(s,id);
     if(step===null||!has(s.shopping,id)||!['increase','decrease'].includes(direction))return {ok:false,reason:'Select a shopping item and adjustment.'};
     const old=s.shopping[id].amount;
     if(!Number.isInteger(old)||old<1||old>MAX_Q)return {ok:false,reason:'Enter a valid whole quantity.'};
     const amount=direction==='increase'?Math.min(MAX_Q,old+step):Math.max(1,old-step);
-    return changeShop(s,id,amount,'set');
+    return changeShop(s,id,amount,'set',preferredUnit);
   }
   function addMissing(s,id){
     const recipe=findRecipe(s,id); if(!recipe||s.hiddenCreators.includes(recipe.creator))return false;
@@ -254,6 +306,6 @@
   function toggleReport(s,id){
     if(!findRecipe(s,id))return false;return toggle(s.reports,id,k=>!!findRecipe(s,k));
   }
-  const api={items,itemCatalog,getItem,searchIngredients,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,shoppingStep,adjustShopQuantity,addMissing,setBought,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
+  const api={items,itemCatalog,getItem,searchIngredients,baseUnit,unitOptions,validDisplayUnit,parseMeasured,formatMeasured,measurementLabel,measureText,displayUnit,setPantryUnit,adjustPantryMeasured,changeShopMeasured,addCustomMeasured,registerIngredient,addCustomPantry,addCustomShop,images,creators,categories,cuisines,initialState,findRecipe,intQty,toggleLike,toggleSave,toggleFollow,likeCount,addComment,removeComment,discovery,scaleIngredients,formatAmount,adjustPantry,removePantry,matchRecipe,rankedMatches,changeShop,shoppingStep,adjustShopQuantity,addMissing,setBought,toggleBought,removeShop,cooking,setServings,togglePrep,toggleStep,timerRemaining,timerStart,timerPause,timerReset,timerTick,finishCook,createRecipe,removeOwnRecipe,setTaste,insights,setIdentity,toggleHide,toggleReport};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YumBamDemoModel=api;
 })(typeof window!=='undefined'?window:globalThis);

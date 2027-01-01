@@ -11,7 +11,8 @@
     const items=Object.entries(state.shopping).map(([id,row])=>{
       const item=M.getItem(state,id);
       if(!item)throw new Error('Unknown shopping item');
-      return own(M.items,id)?{kind:'catalog',id,amount:row.amount,checked:row.checked}:{kind:'custom',name:item.name,unit:item.unit,amount:row.amount,checked:row.checked};
+      const optionalDisplay=row.displayUnit===undefined?{}:{displayUnit:row.displayUnit};
+      return own(M.items,id)?{kind:'catalog',id,amount:row.amount,checked:row.checked,...optionalDisplay}:{kind:'custom',name:item.name,unit:item.unit,amount:row.amount,checked:row.checked,...optionalDisplay};
     });
     const raw=JSON.stringify({version:1,revision,items});if(!parseShopping(raw,M))throw new Error('Invalid shopping data');return raw;
   }
@@ -22,14 +23,15 @@
     const keys=new Set(),custom=new Set();
     for(const row of v.items){
       if(!row||typeof row!=='object'||!Number.isSafeInteger(row.amount)||row.amount<1||row.amount>1000000||typeof row.checked!=='boolean')return null;
-      let key;
+      let key,base;const displayKeys=own(row,'displayUnit')?['displayUnit']:[];
       if(row.kind==='catalog'){
-        if(!exactKeys(row,['kind','id','amount','checked'])||typeof row.id!=='string'||!own(M.items,row.id))return null;
-        key='catalog:'+row.id;
+        if(!exactKeys(row,['kind','id','amount','checked',...displayKeys])||typeof row.id!=='string'||!own(M.items,row.id))return null;
+        key='catalog:'+row.id;base=M.items[row.id].unit;
       }else if(row.kind==='custom'){
-        if(!exactKeys(row,['kind','name','unit','amount','checked'])||!isName(row.name)||!isUnit(row.unit))return null;
-        key='custom:'+canonicalName(row.name);if(custom.has(key)||custom.size>=50)return null;custom.add(key);
+        if(!exactKeys(row,['kind','name','unit','amount','checked',...displayKeys])||!isName(row.name)||!isUnit(row.unit))return null;
+        base=row.unit;key='custom:'+canonicalName(row.name);if(custom.has(key)||custom.size>=50)return null;custom.add(key);
       }else return null;
+      if(displayKeys.length&&(!M.validDisplayUnit(base,row.displayUnit)||base===row.displayUnit))return null;
       if(keys.has(key))return null;keys.add(key);
     }
     return v;
@@ -51,7 +53,7 @@
         }
       }
       if(own(next.shopping,id))return false;
-      next.shopping[id]={amount:row.amount,checked:row.checked};
+      next.shopping[id]={amount:row.amount,checked:row.checked,...(row.displayUnit!==undefined?{displayUnit:row.displayUnit}:{})};
     }
     state.customItems=next.customItems;state.nextIngredient=next.nextIngredient;state.shopping=next.shopping;return true;
   }

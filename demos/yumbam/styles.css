@@ -365,3 +365,13 @@ progress::-moz-progress-bar{background:var(--gold)}
 .option-grid.option-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:1120px){.option-grid.option-grid-four{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:620px){.option-grid.option-grid-four{grid-template-columns:1fr}}
+
+/* Compact native measurement controls; preserve existing keyboard and touch rules. */
+.measure-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.measurement-select{min-width:0;font-size:.9rem;font-weight:600}
+.measurement-select select{min-width:0;width:100%;min-height:44px;padding-inline:10px;line-height:1.2}
+.stock-row>div:first-child,.shopping-row>.check-row span{min-width:0;overflow-wrap:anywhere}
+.shopping-edit .measurement-select,.stock-edit .measurement-select{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.stock-edit:has(.measurement-select){display:grid;grid-template-columns:minmax(64px,90px) 44px 44px;gap:6px}
+.stock-edit:has(.measurement-select) input{width:100%;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:420px){.measure-entry{gap:8px}.measure-entry label{font-size:.88rem}.measure-entry select{padding-inline:8px}}
