@@ -110,6 +110,21 @@
     const say=text=>{el.textContent=text;};
     if(!support){say('Offline reopening is not available in this browser or preview. Shopping can still work in this open tab.');return;}
     let ready=false;
+    const notice=document.getElementById('demo-update-notice'),dismiss=document.getElementById('dismiss-demo-update');
+    let dismissed=null,registration=null;
+    function checkWaiting(){
+      if(!notice||!registration)return;
+      const waiting=registration.waiting;
+      notice.hidden=!(waiting&&waiting.state==='installed'&&navigator.serviceWorker.controller&&waiting!==dismissed);
+    }
+    dismiss?.addEventListener('click',()=>{dismissed=registration?.waiting||null;checkWaiting();});
+    function observeInstall(worker){
+      if(!worker)return;
+      worker.addEventListener('statechange',()=>{
+        if(worker.state==='redundant'&&!navigator.serviceWorker.controller)say('Offline preparation could not be completed. Keep connected and reload to try again.');
+        checkWaiting();
+      });
+    }
     function render(){say(ready?'Offline access prepared. '+(navigator.onLine?'You can reopen this demo offline.':'Offline mode: using the saved demo shell.')+' Browser storage may be cleared by your device.':navigator.onLine?'Preparing offline access. Keep this first visit connected until ready.':'Offline access is not confirmed. Connect on the first visit to prepare it.');}
     function verify(){
       const control=navigator.serviceWorker.controller;
@@ -120,13 +135,14 @@
       control.postMessage({type:'YUMBAM_DEMO_CHECK'},[channel.port2]);
     }
     render();
-    navigator.serviceWorker.addEventListener('controllerchange',verify);
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{verify();checkWaiting();});
     window.addEventListener('online',verify);window.addEventListener('offline',verify);
-    window.addEventListener('pageshow',verify);
+    window.addEventListener('pageshow',()=>{verify();checkWaiting();});
     navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
-      const worker=reg.installing;
-      if(worker)worker.addEventListener('statechange',()=>{if(worker.state==='redundant'&&!navigator.serviceWorker.controller)say('Offline preparation could not be completed. Keep connected and reload to try again.');});
-      verify();
+      registration=reg;
+      reg.addEventListener('updatefound',()=>{observeInstall(reg.installing);checkWaiting();});
+      observeInstall(reg.installing);
+      checkWaiting();verify();
     }).catch(()=>{if(navigator.serviceWorker.controller)verify();else say('Offline preparation could not be completed. Keep the demo open or reconnect and reload.');});
     setTimeout(()=>{if(!ready)say('Offline access is not ready yet. Keep connected and reload before relying on it.');},12000);
     verify();

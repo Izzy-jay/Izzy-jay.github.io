@@ -4,25 +4,25 @@
 const SCOPE='/demos/yumbam/';
 const CACHE_PREFIX='izzy-jay:yumbam-demo:static:';
 // BEGIN GENERATED STATIC MANIFEST
-const CACHE=CACHE_PREFIX+"v11.2-4ce8a369ab8379d7ef39d4d6";
+const CACHE=CACHE_PREFIX+"v12-799d5a7816f62100641c1111";
 const STATIC_ASSET_HASHES={
   "ASSET-CREDITS.txt": "bd7830815ffa893ff4c416932e5b2d8c8c0ad570dd19d5a9ca2e752feaace7f2",
-  "README.txt": "f5df96c1e006a886de7f0d88488cf6ddee219e609e078a49909d389d64223cbe",
-  "app.js": "7e13dfbbf31bf3cf240ddd02331604994323a6cfc67fefe863f0cbb43ae12a59",
+  "README.txt": "0f293251013131149f7b69610dbd31cf85be4f0a28324bb3d0cd64da37123f2a",
+  "app.js": "2f83f0f53fd0f992874bf1c6700465df7ed4b68830a9026acbf92d55774b3660",
   "assets/flatbread.webp": "bf43f6957aef344e94abeba043fdd75dd5fa3cfe7e0243b88d928e51bd5de24a",
   "assets/jollof.webp": "1d200bf3f87c1e7a32f73bddaf790efa2fe821b476a1fef66d649d89018dbfe2",
   "assets/oats.webp": "639d887211d68b2655bd1a0741b62567cdcb0e7d19a49d0abd3fff3eb083930a",
   "assets/pilau.webp": "243007eae1c740b80d8bb619746311519e275497114518b78580d2999cfca0aa",
   "assets/yumbam-icon.png": "74768b9873437e911a52f7d555e3ecac000fa1a098608b4cd0b303f8a7fcbdb8",
-  "index.html": "4cb3abff25b8b457b8e6ab9e0ee91c3c0cbaa12d0b2710d0e3c59883bb8af1b5",
+  "index.html": "7549c87597bc4814b674a78580f8507e32d60123117ef7d84a3acdbc4f97bd54",
   "ingredient-catalog.js": "788b3435858f179637e38757aac585815590af73b35e80baef98013361692ebe",
   "model.js": "08f3134fef04223824aec847fd8eed34fbd167e46f9987d765139e0a61a4272d",
-  "offline.js": "38cf05b19adaaf61c52dc955c18e6d60394b49b5efd88f1b1ec04c2e86c0cf84",
+  "offline.js": "4fa3124b8c8a3b07e34ce421fa4c83ab8970f8befb44feafa821b18a331d0552",
   "places-data.js": "be3e1b5f14190043a1c5e6a261c6af3eb48a6f199a938fdc3cd00ad63ef97d9d",
-  "places-model.js": "c5f349a7d68a6300787b9ca69b412c9b2765793a84bc6526b5d19062611fdf6c",
+  "places-model.js": "c84a43ff3d4cb8ea7f177aea33861c1c295576ebec91c9a698b596c83bdfa8c3",
   "places-price-data.js": "d9ac6bbf195685f3d10e1d0a9645bf7824a9221685a40d17c909d238f610882e",
-  "places.js": "4926dd3bf4520e3e63628e5ff52ca0c3b12236728cd7504ea7ba34ea17160d34",
-  "styles.css": "3a4a3777cda359e52401523ea86100cccc20ddc0f0429d1f7053413be43c505b"
+  "places.js": "c3a484f71b4ccc6e0bf00f287e0d1ca01fbe86e6231a40756efaf5c7e882aa8f",
+  "styles.css": "5e6e0097c7885f71ee1de954dc86526a61a8c9fa62956ca09a0b15e25dc6f2cb"
 };
 // END GENERATED STATIC MANIFEST
 const FILES=Object.keys(STATIC_ASSET_HASHES);

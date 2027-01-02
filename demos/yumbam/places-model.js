@@ -67,6 +67,28 @@ function parseLocation(value){
  const raw=value.trim();if(raw.startsWith('https://'))return mapsLink(raw);
  const pair=raw.split(',');return pair.length===2?coords(pair[0],pair[1]):null;
 }
+// Do not interpret Google short links or guess their coordinates. For published
+// references use the source-described name/address as a search, not a verified pin.
+function appleMaps(p){
+ if(!p||typeof p!=='object')return null;
+ let query;
+ if(p.local){
+  if(!p.coordinateDestination)return null;
+  const pair=p.coordinateDestination.split(',');
+  const validated=pair.length===2?coords(pair[0],pair[1]):null;
+  if(!validated)return null;
+  query=new URL(validated).searchParams.get('destination');
+ }else{
+  if(!directory.includes(p))return null;
+  query=[p.name,p.area,p.town,p.county,'Kenya'].filter(Boolean).join(', ');
+ }
+ return 'https://maps.apple.com/search?query='+encodeURIComponent(query);
+}
+function googleMapLabel(p){
+ // User-supplied links can lead to a place card rather than directions.
+ return p.local&&!p.coordinateDestination||!p.local&&!p.maps.startsWith('https://www.google.com/maps/dir/?api=1&destination=')
+  ?'Open in Google Maps':'Open directions in Google Maps';
+}
 function newPlace(data,id){
  const name=normalize(data?.name),area=normalize(data?.area),town=normalize(data?.town),county=data?.county,type=data?.type,mode=data?.mode;
  const offerText=normalize(data?.offers),offers=offerText?offerText.split(',').map(normalize):[];
@@ -77,11 +99,13 @@ function newPlace(data,id){
  if(mode==='coords'&&blank(data?.location)&&blank(data?.link))maps=coords(data?.latitude,data?.longitude);
  if(mode==='link'&&[data?.location,data?.latitude,data?.longitude].every(blank))maps=mapsLink(data?.link);
  if(!maps)return null;
- return {id,name,area,county,town,type,offers,maps,detail:'Your local unverified example. No business details, stock or prices are confirmed.',tags:'',local:true};
+ const coordinateMode=mode==='coords'||(mode==='paste'&&!String(data?.location??'').trim().startsWith('https://'));
+ const coordinateDestination=coordinateMode?new URL(maps).searchParams.get('destination'):null;
+ return {id,name,area,county,town,type,offers,maps,coordinateDestination,detail:'Your local unverified example. No business details, stock or prices are confirmed.',tags:'',local:true};
 }
 function listPlaces(drafts=[],filter='',term='',county='',town='',offer=''){
  const q=searchKey(term).slice(0,80),t=searchKey(town).slice(0,80),o=searchKey(offer).slice(0,80);
- return [...directory,...drafts].filter(p=>(!filter||p.type===filter)&&(!county||p.county===county)&&(!t||searchKey(p.town).includes(t))&&(!o||searchKey(p.offers.join(' ')).includes(o))&&(!q||searchKey([p.name,p.county,p.town,p.area,p.detail,p.tags,p.offers.join(' '),types[p.type]].join(' ')).includes(q)));
+ return [...directory,...drafts].filter(p=>(!filter||p.type===filter)&&(!county||p.county===county)&&(!t||searchKey(p.town).includes(t))&&(!o||searchKey(p.offers.join(' ')).includes(o))&&(!q||searchKey([p.name,p.county,p.town,p.area,p.detail,p.tags,p.offers.join(' '),types[p.type],p.id==='ref-nairobi-city-carrefour-two-rivers'?'2 Rivers Carrefour 2 Rivers Mall':''].join(' ')).includes(q)));
 }
 function parseCents(value){
  if(typeof value!=='string'||!/^\d{1,6}(?:\.\d{1,2})?$/.test(value.trim()))return null;
@@ -133,6 +157,6 @@ function photoHeader(input,type){
  }else return null;
  return w>0&&h>0&&w<=4096&&h<=4096&&w*h<=12000000?{width:w,height:h}:null;
 }
-const api={types,directory,counties,countySources,knownCounty,starterTowns,publishedGroups,publishedRecords,publishedPrices,sourcePricePerKg,referenceStatus,retailerOffers,coords,mapsLink,parseLocation,newPlace,listPlaces,parseCents,validDate,priceObservation,comparisons,unitPrice,photoHeader,LIMIT};
+const api={types,directory,counties,countySources,knownCounty,starterTowns,publishedGroups,publishedRecords,publishedPrices,sourcePricePerKg,referenceStatus,retailerOffers,coords,mapsLink,parseLocation,appleMaps,googleMapLabel,newPlace,listPlaces,parseCents,validDate,priceObservation,comparisons,unitPrice,photoHeader,LIMIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.YumBamPlacesModel=api;
 })(typeof window!=='undefined'?window:globalThis);

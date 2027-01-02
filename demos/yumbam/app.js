@@ -184,12 +184,12 @@
   function route(){
     const hash=location.hash.slice(1);
     if(!hash||hash==='main-content')return 'home';
-    return /^(home|explore|create|saved|profile|pantry|shopping|places|preferences|about|recipe\/[a-z0-9-]+|cook\/[a-z0-9-]+|creator\/[a-z0-9-]+)$/.test(hash)?hash:'home';
+    return /^(home|explore|create|saved|profile|pantry|shopping|places|place\/[a-z0-9-]{1,160}|preferences|about|recipe\/[a-z0-9-]+|cook\/[a-z0-9-]+|creator\/[a-z0-9-]+)$/.test(hash)?hash:'home';
   }
   function menuActive(id){
     if(id==='explore')return view==='explore'||view.startsWith('recipe/')||view.startsWith('cook/');
     if(id==='profile')return view==='profile'||view==='preferences'||view.startsWith('creator/');
-    if(id==='shopping')return view==='shopping'||view==='places';
+    if(id==='shopping')return view==='shopping'||view==='places'||view.startsWith('place/');
     return id===view;
   }
   function renderNav(){
@@ -328,8 +328,8 @@
   }
   function notFound(){return `<div class="empty-state"><h1>Sample not found</h1><p>This fictional item is not available in the current session.</p>${link('Explore sample recipes','explore','button button-primary')}</div>`;}
   function render(){
-    renderNav();const [path,id]=view.split('/');document.getElementById('offline-notice').hidden=path!=='shopping'&&path!=='places';
-    const pages={home,explore,create,saved,profile,pantry,shopping,places:()=>window.YumBamPlaces.render(state),preferences,about,recipe:()=>recipe(id),cook:()=>cookView(id),creator:()=>creator(id)};
+    renderNav();const [path,id]=view.split('/');document.getElementById('offline-notice').hidden=path!=='shopping'&&path!=='places'&&path!=='place';
+    const pages={home,explore,create,saved,profile,pantry,shopping,places:()=>window.YumBamPlaces.render(state),place:()=>window.YumBamPlaces.renderDetail(state,id),preferences,about,recipe:()=>recipe(id),cook:()=>cookView(id),creator:()=>creator(id)};
     main.innerHTML=(pages[path]||home)();
     if(shoppingBusy)applyShoppingBusy();
     document.documentElement.dataset.theme=state.theme;

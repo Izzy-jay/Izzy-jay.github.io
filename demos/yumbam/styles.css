@@ -442,3 +442,9 @@ progress::-moz-progress-bar{background:var(--gold)}
 .place-select-control select:disabled{cursor:not-allowed}
 .place-selected-text{font-size:.82rem;font-weight:600;color:var(--muted);overflow-wrap:anywhere;white-space:normal;max-width:100%}
 @media(forced-colors:active){#place-widget .place-select-control select{-webkit-appearance:auto;appearance:auto;padding-inline-end:13px}.place-select-control::after{display:none}.place-select-control:focus-within{outline-color:Highlight}}
+
+/* Waiting update notice is separate from offline readiness and never reloads the page. */
+.update-notice{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.update-notice strong{display:block;color:var(--text);margin-bottom:4px}
+.update-notice p{margin:0;max-width:78ch}
+@media(max-width:560px){.update-notice{grid-template-columns:minmax(0,1fr)}.update-notice button{justify-self:start}}
